@@ -5,7 +5,6 @@
 A [SillyTavern](https://github.com/SillyTavern/SillyTavern) extension for people who write stories and build worlds.
 It splits your story into chapters, assembles a manuscript and catches continuity slips: *"well, actually, her eyes were green in chapter one."*
 
-
 ## Features
 
 ### Chapters & manuscript
