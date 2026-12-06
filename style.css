@@ -177,7 +177,14 @@ body.dn-look-native {
 .mes_button.dushnila-check-btn { --dn-i: var(--dn-ico-glasses); }
 .mes_button.dushnila-mark::before      { width: 1.15em; height: 1.15em; }
 .mes_button.dushnila-check-btn::before { width: 1.3em; height: 1.3em; }
-body.dushnila-check-off .dushnila-check-btn { display: none !important; }
+body.dushnila-check-off :is(.dushnila-check-btn, #dushnila_wand_check, #dushnila_wand_notes, #dushnila_fab_settings) { display: none !important; }
+body.dushnila-notes-inline #dushnila_fab_settings { display: none; }
+
+/* пункты в волшебной палочке */
+.dn-wand-item .dn-ico {
+    width: 1.1em;
+    height: 1.1em;
+}
 
 /* маленькие кнопки-иконки внутри наших блоков */
 .dn-act {
@@ -396,6 +403,18 @@ body.dushnila-check-off .dushnila-check-btn { display: none !important; }
     color: var(--dn-bone);
     counter-increment: dn-issue;
 }
+/* выделение из ответа модели: **жирный**, *курсив*, `код` */
+.dn-issues b {
+    font-weight: 600;
+    color: var(--dn-porcelain);
+}
+.dn-issues code {
+    padding: 0 0.25em;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--dn-dusty) 12%, transparent);
+    font-family: var(--dn-meta);
+    font-size: 0.88em;
+}
 .dn-issues li + li {
     margin-top: 0.45em;
 }
@@ -585,6 +604,47 @@ body:not(.dn-look-zine, .dn-look-haunted, .dn-look-holy) .dn-toc-num {
     cursor: pointer;
     transition: border-color .25s ease, box-shadow .25s ease, color .25s ease;
 }
+/* ползунки летающей иконки */
+.dn-fab-settings {
+    margin: 0.2em 0 0.4em;
+}
+.dn-range {
+    display: grid;
+    grid-template-columns: minmax(7em, auto) 1fr 3.2em;
+    align-items: center;
+    gap: 0.7em;
+    margin: 0.25em 0;
+    font-family: var(--dn-text);
+    font-size: 0.92em;
+    color: var(--dn-mauve);
+}
+.dn-range input[type="range"] {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--dn-dusty);
+}
+.dn-range output {
+    font-family: var(--dn-digits);
+    font-size: 0.85em;
+    text-align: right;
+    color: var(--dn-faded);
+}
+.dn-link {
+    display: inline-block;
+    margin: 0.15em 0 0.2em;
+    font-family: var(--dn-text);
+    font-style: italic;
+    font-size: 0.88em;
+    color: var(--dn-dusty);
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.dn-link:hover,
+.dn-link:focus-visible {
+    color: var(--dn-porcelain);
+}
+
 .dn-button:hover,
 .dn-button:focus-visible {
     border-color: var(--dn-dusty);
@@ -967,8 +1027,8 @@ body.dn-lang-en.dn-look-zine .dn-canon::before { content: "per canon: "; }
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 46px;
-    height: 46px;
+    width: var(--dn-fab-size, 46px);
+    height: var(--dn-fab-size, 46px);
     padding: 0;
     border: none;
     border-radius: 50%;
@@ -980,12 +1040,17 @@ body.dn-lang-en.dn-look-zine .dn-canon::before { content: "per canon: "; }
         0 0 0 4px color-mix(in srgb, var(--dn-dusty) 25%, transparent),
         0 6px 18px rgba(0, 0, 0, 0.45);
     color: var(--dn-dusty);
-    font-size: 22px;
+    font-size: calc(var(--dn-fab-size, 46px) * 0.48);
     cursor: grab;
     touch-action: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    transition: box-shadow .25s ease, color .25s ease, transform .15s ease;
+    transition: box-shadow .25s ease, color .25s ease, transform .15s ease, opacity .25s ease;
+}
+/* «в покое» — полупрозрачная (если так настроено); при наведении, перетаскивании
+   и новых заметках — во всю силу */
+.dn-fab:not(:hover, :focus-visible, [aria-expanded="true"], .has-new, .is-dragging) {
+    opacity: var(--dn-fab-opacity, 1);
 }
 .dn-fab[hidden] {
     display: none;

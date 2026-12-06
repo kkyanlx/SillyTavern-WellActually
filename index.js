@@ -17,6 +17,9 @@ const defaultSettings = {
     checkMode: 'manual',      // 'off' | 'manual' (по кнопке) | 'auto' (после каждого ответа)
     noteStyle: 'float',       // 'float' (летающая иконка) | 'inline' (под сообщением)
     fabPos: null,             // где стоит иконка: { x, y } — доли ширины/высоты окна
+    fabSize: 46,              // размер иконки, px
+    fabOpacity: 100,          // прозрачность иконки в покое, %
+    profileId: '',            // '' — текущее подключение, иначе id профиля Connection Manager
     autoCanon: true,          // составлять канон главы, когда начинается следующая
     exportUserMessages: true, // включать в рукопись сообщения пользователя
     exportNames: false,       // подписывать реплики именами
@@ -103,6 +106,13 @@ const STRINGS = {
         manuscriptSaved: 'Рукопись сохранена',
         markButton: 'Начать главу здесь',
         checkButton: 'Душнила, проверь!',
+        wandCheck: 'Душнила, проверь последний ответ',
+        wandChapter: 'Начать главу с последнего сообщения',
+        wandNotes: 'Заметки Душнилы',
+        wandExport: 'Скачать рукопись',
+        nothingToCheck: 'Пока нечего проверять.',
+        noNotes: 'Нестыковок нет — канон в безопасности.',
+        profileMissing: 'Профиль подключения не найден — выбери другой в настройках Душнилы.',
         settings: {
             contents: 'Оглавление',
             autoCanon: 'Составлять канон главы, когда начинается следующая',
@@ -121,6 +131,15 @@ const STRINGS = {
             look: 'Оформление',
             lookAuto: 'Авто — под включённую тему',
             lookNative: 'Как в теме SillyTavern',
+            connection: 'Подключение',
+            currentConnection: 'Текущее подключение (как у чата)',
+            profiles: 'Профили подключения',
+            connectionHint: 'Можно отдать проверки другой модели, например быстрой и дешёвой. Профили создаются в Connection Manager (вкладка с вилкой).',
+            noConnectionManager: 'Connection Manager выключен — доступно только текущее подключение.',
+            icon: 'Летающая иконка',
+            fabSize: 'Размер',
+            fabOpacity: 'Прозрачность в покое',
+            fabReset: 'Вернуть иконку на место',
         },
     },
     en: {
@@ -173,6 +192,13 @@ const STRINGS = {
         manuscriptSaved: 'Manuscript saved',
         markButton: 'Start a chapter here',
         checkButton: 'Well, actually? Check this message',
+        wandCheck: 'Well, actually? Check the last reply',
+        wandChapter: 'Start a chapter at the last message',
+        wandNotes: 'Well, Actually notes',
+        wandExport: 'Download manuscript',
+        nothingToCheck: 'Nothing to check yet.',
+        noNotes: 'No issues — the canon is safe.',
+        profileMissing: 'Connection profile not found — pick another one in the Well, Actually settings.',
         settings: {
             contents: 'Contents',
             autoCanon: 'Build a chapter’s canon when the next chapter begins',
@@ -191,6 +217,15 @@ const STRINGS = {
             look: 'Look',
             lookAuto: 'Auto — match the current theme',
             lookNative: 'Your SillyTavern theme',
+            connection: 'Connection',
+            currentConnection: 'Current connection (same as chat)',
+            profiles: 'Connection profiles',
+            connectionHint: 'Checks can go to a different model, e.g. a fast and cheap one. Profiles are made in Connection Manager (the plug tab).',
+            noConnectionManager: 'Connection Manager is disabled — only the current connection is available.',
+            icon: 'Floating icon',
+            fabSize: 'Size',
+            fabOpacity: 'Opacity when idle',
+            fabReset: 'Put the icon back in its corner',
         },
     },
 };
@@ -262,6 +297,50 @@ function messagesText(from, to) {
         parts.push(`${m.name}: ${text}`);
     }
     return parts.join('\n\n');
+}
+
+// Модели любят **выделять** слова. Показываем это как текст с выделением,
+// а не со звёздочками. Сначала экранируем, потом размечаем.
+function inlineMarkdown(text) {
+    return escapeHtml(text)
+        .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, '<b>$1</b>')
+        .replace(/__(\S(?:.*?\S)?)__/g, '<b>$1</b>')
+        .replace(/(^|[^\w*])\*(\S(?:.*?\S)?)\*(?![\w*])/g, '$1<i>$2</i>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+
+// Подробности ошибки: Connection Manager прячет настоящую причину в cause.
+function errorText(error) {
+    const message = error?.message ?? String(error);
+    const cause = error?.cause?.message ?? error?.cause?.error?.message;
+    return cause && cause !== message ? `${message}: ${cause}` : message;
+}
+
+// ─── Подключение ─────────────────────────────────────────────────────────
+// Через текущее подключение чата или через профиль Connection Manager.
+
+const connectionManager = () => {
+    const { ConnectionManagerRequestService, extensionSettings } = ctx();
+    if (!ConnectionManagerRequestService) return null;
+    if (extensionSettings.disabledExtensions?.includes('connection-manager')) return null;
+    return ConnectionManagerRequestService;
+};
+
+function availableProfiles() {
+    try { return connectionManager()?.getSupportedProfiles() ?? []; } catch { return []; }
+}
+
+async function askModel(systemPrompt, prompt, responseLength) {
+    const profileId = getSettings().profileId;
+    if (!profileId) return ctx().generateRaw({ systemPrompt, prompt, responseLength });
+
+    const service = connectionManager();
+    if (!service || !availableProfiles().some(p => p.id === profileId)) throw new Error(T.profileMissing);
+    const result = await service.sendRequest(profileId, [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: prompt },
+    ], responseLength, { stream: false, extractData: true, includePreset: true, includeInstruct: true });
+    return typeof result === 'string' ? result : result?.content ?? '';
 }
 
 // ─── Главы ───────────────────────────────────────────────────────────────
@@ -351,7 +430,7 @@ const CANON_PROMPT = `Below is one chapter of a story. Write:
 1) a short summary of the chapter (3-6 sentences);
 2) a list of concrete established facts that later chapters must stay consistent with: names, appearance, ages, relationships, locations, possessions, injuries, timeline, rules of the world, who knows what. Only facts stated in the text, no guesses. One fact per line, starting with "- ".
 
-Write the summary and facts in the same language as the chapter, but keep the headings "SUMMARY:" and "FACTS:" exactly as shown. Use exactly this format and nothing else:
+Write the summary and facts in the same language as the chapter, but keep the headings "SUMMARY:" and "FACTS:" exactly as shown. Plain text only, no markdown formatting. Use exactly this format and nothing else:
 SUMMARY:
 <summary>
 FACTS:
@@ -385,11 +464,7 @@ async function buildCanon(index) {
     toastr.info(T.canonStarted(chapter.title));
     try {
         const text = cutStart(messagesText(chapter.index, chapter.end), charBudget());
-        const raw = await ctx().generateRaw({
-            systemPrompt: CANON_SYSTEM,
-            prompt: `${CANON_PROMPT}\n\nCHAPTER "${chapter.title}":\n${text}`,
-            responseLength: 800,
-        });
+        const raw = await askModel(CANON_SYSTEM, `${CANON_PROMPT}\n\nCHAPTER "${chapter.title}":\n${text}`, 800);
         const canon = parseCanon(raw);
         if (!canon.summary && !canon.facts) throw new Error(T.emptyAnswer);
 
@@ -401,7 +476,7 @@ async function buildCanon(index) {
         toastr.success(T.canonReady(chapter.title));
     } catch (error) {
         console.error(LOG, 'canon', error);
-        toastr.error(T.canonFailed(error.message ?? error));
+        toastr.error(T.canonFailed(errorText(error)));
     } finally {
         busyCanon.delete(index);
         refresh();
@@ -449,7 +524,7 @@ Report only clear contradictions with facts established earlier: appearance, nam
 Do NOT report: style issues, new information that does not conflict with anything, deliberate plot twists, lies told by characters, or changes the text itself explains.
 
 If there are no contradictions, answer with exactly: OK
-Otherwise list each contradiction on its own line starting with "- ", in the form: what the passage says — what was established earlier and where. Write in the same language as the story. No other text.`;
+Otherwise list each contradiction on its own line starting with "- ", in the form: what the passage says — what was established earlier and where. Write in the same language as the story. Plain text only: no markdown, no bold or italics. No other text.`;
 
 function buildCheckPrompt(index) {
     const { chat, getCharacterCardFields } = ctx();
@@ -503,11 +578,7 @@ async function checkMessage(index) {
     renderFloat();
     const checkedText = message.mes;
     try {
-        const raw = await ctx().generateRaw({
-            systemPrompt: CHECK_SYSTEM,
-            prompt: buildCheckPrompt(index),
-            responseLength: 600,
-        });
+        const raw = await askModel(CHECK_SYSTEM, buildCheckPrompt(index), 600);
         const issues = parseIssues(raw);
         // Сообщение могло исчезнуть или смениться, пока модель думала.
         if (ctx().chat[index] !== message) return;
@@ -520,7 +591,7 @@ async function checkMessage(index) {
         }
     } catch (error) {
         console.error(LOG, 'check', error);
-        toastr.error(T.checkFailed(error.message ?? error));
+        toastr.error(T.checkFailed(errorText(error)));
     } finally {
         busyCheck.delete(index);
         renderCheck(index);
@@ -577,8 +648,8 @@ function renderCheck(index) {
         } else {
             const items = check.issues.map(issue => {
                 const [claim, canon] = splitIssue(issue);
-                return `<li><span class="dn-claim">${escapeHtml(claim)}</span>${canon
-                    ? `<span class="dn-canon">${escapeHtml(canon)}</span>` : ''}</li>`;
+                return `<li><span class="dn-claim">${inlineMarkdown(claim)}</span>${canon
+                    ? `<span class="dn-canon">${inlineMarkdown(canon)}</span>` : ''}</li>`;
             }).join('');
             const count = T.issues(check.issues.length);
             // dn-check-deco — украшение (скотч, нимб), которое рисует выбранный образ
@@ -687,6 +758,7 @@ function applyBodyClasses() {
     const body = document.body;
     // Кнопку «проверить» в меню сообщения прячем, когда проверка выключена.
     body.classList.toggle('dushnila-check-off', settings.checkMode === 'off');
+    body.classList.toggle('dushnila-notes-inline', settings.noteStyle === 'inline');
     // Язык — для подписей, которые рисует CSS («по канону»)
     body.classList.toggle('dn-lang-en', LANG === 'en');
     body.classList.toggle('dn-lang-ru', LANG === 'ru');
@@ -777,8 +849,8 @@ function renderFloatPanel(notes = collectNotes()) {
     const entries = notes.map(note => {
         const items = note.issues.map(issue => {
             const [claim, canon] = splitIssue(issue);
-            return `<li><span class="dn-claim">${escapeHtml(claim)}</span>${canon
-                ? `<span class="dn-canon">${escapeHtml(canon)}</span>` : ''}</li>`;
+            return `<li><span class="dn-claim">${inlineMarkdown(claim)}</span>${canon
+                ? `<span class="dn-canon">${inlineMarkdown(canon)}</span>` : ''}</li>`;
         }).join('');
         const where = note.chapter ? T.where(toRoman(note.chapter.number)) : '';
         return `
@@ -834,6 +906,15 @@ function placeFab(left, top) {
     fab.style.left = `${Math.round(Math.min(Math.max(left, FAB_MARGIN), maxLeft))}px`;
     fab.style.top = `${Math.round(Math.min(Math.max(top, FAB_MARGIN), maxTop))}px`;
     if (floatPanelOpen()) positionFloatPanel();
+}
+
+// Размер и прозрачность — из настроек, через CSS-переменные.
+function applyFabLook() {
+    const fab = document.getElementById('dushnila_fab');
+    if (!fab) return;
+    const { fabSize, fabOpacity } = getSettings();
+    fab.style.setProperty('--dn-fab-size', `${fabSize}px`);
+    fab.style.setProperty('--dn-fab-opacity', String(fabOpacity / 100));
 }
 
 function placeFabFromSettings() {
@@ -926,6 +1007,7 @@ function addFloatingIcon() {
     });
     window.addEventListener('resize', placeFabFromSettings);
 
+    applyFabLook();
     // Размер иконки известен только после показа — ставим её на место позже.
     requestAnimationFrame(placeFabFromSettings);
 }
@@ -1005,6 +1087,23 @@ function addSettingsPanel() {
                         <option value="float">${S.noteFloat}</option>
                         <option value="inline">${S.noteInline}</option>
                     </select>
+                    <div id="dushnila_fab_settings" class="dn-fab-settings">
+                        <label class="dn-range">
+                            <span>${S.fabSize}</span>
+                            <input id="dushnila_fab_size" type="range" min="30" max="80" step="2">
+                            <output id="dushnila_fab_size_value"></output>
+                        </label>
+                        <label class="dn-range">
+                            <span>${S.fabOpacity}</span>
+                            <input id="dushnila_fab_opacity" type="range" min="15" max="100" step="5">
+                            <output id="dushnila_fab_opacity_value"></output>
+                        </label>
+                        <div id="dushnila_fab_reset" class="dn-link" role="button" tabindex="0">${S.fabReset}</div>
+                    </div>
+
+                    <div class="dn-section">${S.connection}</div>
+                    <select id="dushnila_profile" class="text_pole"></select>
+                    <div id="dushnila_profile_hint" class="dn-hint"></div>
 
                     <div class="dn-section">${S.manuscript}</div>
                     ${checkbox('exportUserMessages', S.exportUserMessages)}
@@ -1041,7 +1140,41 @@ function addSettingsPanel() {
     $('#dushnila_note_style').val(settings.noteStyle).on('change', function () {
         getSettings().noteStyle = this.value;
         ctx().saveSettingsDebounced();
+        applyBodyClasses();
         refresh();
+    });
+
+    // Летающая иконка: размер, прозрачность, «вернуть на место»
+    const showRangeValues = () => {
+        const { fabSize, fabOpacity } = getSettings();
+        $('#dushnila_fab_size_value').text(`${fabSize}px`);
+        $('#dushnila_fab_opacity_value').text(`${fabOpacity}%`);
+    };
+    $('#dushnila_fab_size').val(settings.fabSize).on('input', function () {
+        getSettings().fabSize = Number(this.value);
+        applyFabLook();
+        placeFabFromSettings();
+        showRangeValues();
+        ctx().saveSettingsDebounced();
+    });
+    $('#dushnila_fab_opacity').val(settings.fabOpacity).on('input', function () {
+        getSettings().fabOpacity = Number(this.value);
+        applyFabLook();
+        showRangeValues();
+        ctx().saveSettingsDebounced();
+    });
+    $('#dushnila_fab_reset').on('click', () => {
+        getSettings().fabPos = null;
+        placeFabFromSettings();
+        ctx().saveSettingsDebounced();
+    });
+    showRangeValues();
+
+    // Подключение
+    fillProfiles();
+    $('#dushnila_profile').on('change', function () {
+        getSettings().profileId = this.value;
+        ctx().saveSettingsDebounced();
     });
     $('#dushnila_look').val(settings.look).on('change', function () {
         getSettings().look = this.value;
@@ -1049,6 +1182,75 @@ function addSettingsPanel() {
         applyBodyClasses();
     });
     $('#dushnila_export').on('click', exportManuscript);
+}
+
+// Список профилей перечитываем, когда их добавляют, меняют или удаляют.
+function fillProfiles() {
+    const select = $('#dushnila_profile');
+    if (!select.length) return;
+    const S = T.settings;
+    const settings = getSettings();
+    const profiles = availableProfiles().sort((a, b) => a.name.localeCompare(b.name));
+    const selected = settings.profileId;
+    const missing = selected && !profiles.some(p => p.id === selected);
+
+    select.empty().append(new Option(S.currentConnection, ''));
+    if (profiles.length || missing) {
+        const group = $('<optgroup>').attr('label', S.profiles);
+        profiles.forEach(p => group.append(new Option(p.name, p.id)));
+        if (missing) group.append(new Option(`⚠ ${selected}`, selected));
+        select.append(group);
+    }
+    select.val(selected);
+    $('#dushnila_profile_hint').text(connectionManager() ? S.connectionHint : S.noConnectionManager);
+}
+
+// ─── Волшебная палочка ───────────────────────────────────────────────────
+
+// Последнее «настоящее» сообщение: не системное, при желании — не от пользователя.
+function lastMessageIndex({ skipUser = false } = {}) {
+    const chat = ctx().chat ?? [];
+    for (let i = chat.length - 1; i >= 0; i--) {
+        if (chat[i].is_system) continue;
+        if (skipUser && chat[i].is_user) continue;
+        return i;
+    }
+    return -1;
+}
+
+function showNotes() {
+    if (getSettings().noteStyle === 'float' && fabVisible()) {
+        openFloatPanel();
+        return;
+    }
+    const latest = collectNotes()[0];
+    latest ? jumpTo(latest.index) : toastr.info(T.noNotes);
+}
+
+function addWandItems() {
+    const item = (id, iconName, label) => `
+        <div id="${id}" class="list-group-item flex-container flexGap5 dn-wand-item" tabindex="0">
+            <div class="extensionsMenuExtensionButton">${icon(iconName)}</div>
+            <span>${label}</span>
+        </div>`;
+    $('#extensionsMenu').append(`
+        <div id="dushnila_wand_container" class="extension_container">
+            ${item('dushnila_wand_check', 'glasses', T.wandCheck)}
+            ${item('dushnila_wand_notes', 'scroll', T.wandNotes)}
+            ${item('dushnila_wand_chapter', 'book', T.wandChapter)}
+            ${item('dushnila_wand_export', 'download', T.wandExport)}
+        </div>`);
+
+    $('#dushnila_wand_check').on('click', () => {
+        const index = lastMessageIndex({ skipUser: true });
+        index < 0 ? toastr.info(T.nothingToCheck) : checkMessage(index);
+    });
+    $('#dushnila_wand_notes').on('click', showNotes);
+    $('#dushnila_wand_chapter').on('click', () => {
+        const index = lastMessageIndex();
+        if (index >= 0) markChapter(index);
+    });
+    $('#dushnila_wand_export').on('click', exportManuscript);
 }
 
 // ─── Кнопки в меню сообщения ─────────────────────────────────────────────
@@ -1069,6 +1271,7 @@ function addMessageButtons() {
 jQuery(() => {
     addSettingsPanel();
     addMessageButtons();
+    addWandItems();
     addFloatingIcon();
     applyBodyClasses();
     watchThemeChanges();
@@ -1096,7 +1299,7 @@ jQuery(() => {
     $(document).on('click', '.dushnila-canon-edit', function () { editCanon(chapterIndex(this)); });
 
     // Наши кнопки-иконки нажимаются и с клавиатуры (Enter / пробел).
-    $(document).on('keydown', '.dn-act, .dushnila-chapter-jump, #dushnila_export', function (event) {
+    $(document).on('keydown', '.dn-act, .dushnila-chapter-jump, #dushnila_export, #dushnila_fab_reset, .dn-wand-item', function (event) {
         if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
             this.click();
@@ -1105,6 +1308,10 @@ jQuery(() => {
 
     const { eventSource, eventTypes } = ctx();
     eventSource.on(eventTypes.MESSAGE_RECEIVED, onMessageReceived);
+    [eventTypes.CONNECTION_PROFILE_CREATED, eventTypes.CONNECTION_PROFILE_DELETED, eventTypes.CONNECTION_PROFILE_UPDATED,
+        eventTypes.CONNECTION_PROFILE_LOADED]
+        .filter(Boolean)
+        .forEach(type => eventSource.on(type, () => setTimeout(fillProfiles, 0)));
     [
         eventTypes.CHAT_CHANGED,
         eventTypes.MORE_MESSAGES_LOADED,
