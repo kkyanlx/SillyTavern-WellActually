@@ -177,8 +177,8 @@ body.dn-look-native {
 .mes_button.dushnila-check-btn { --dn-i: var(--dn-ico-glasses); }
 .mes_button.dushnila-mark::before      { width: 1.15em; height: 1.15em; }
 .mes_button.dushnila-check-btn::before { width: 1.3em; height: 1.3em; }
-body.dushnila-check-off :is(.dushnila-check-btn, #dushnila_wand_check, #dushnila_wand_notes, #dushnila_fab_settings) { display: none !important; }
-body.dushnila-notes-inline #dushnila_fab_settings { display: none; }
+body.dushnila-check-off :is(.dushnila-check-btn, .dn-needs-check, .dn-fab-settings) { display: none !important; }
+body.dushnila-notes-inline .dn-fab-settings { display: none; }
 
 /* пункты в волшебной палочке */
 .dn-wand-item .dn-ico {
@@ -1279,6 +1279,272 @@ body.dn-lang-en.dn-look-zine .dn-canon::before { content: "per canon: "; }
     font-size: 0.9rem;
 }
 
+
+
+/* ════════════════════ большое окно ════════════════════ */
+
+.dushnila-studio {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+    text-align: left;
+    font-family: var(--dn-text);
+    color: var(--dn-bone);
+}
+.dn-studio-head {
+    text-align: center;
+}
+.dn-studio-kicker {
+    font-family: var(--dn-meta);
+    font-size: 0.72rem;
+    letter-spacing: 0.32em;
+    text-transform: var(--dn-meta-case);
+    color: var(--dn-faded);
+}
+.dn-studio-title {
+    margin: 0.05em 0 0.1em;
+    font-family: var(--dn-title);
+    font-style: var(--dn-title-style);
+    font-weight: var(--dn-title-weight);
+    font-size: var(--dn-title-size);
+    color: var(--dn-dusty);
+    text-shadow: 0 0 18px var(--dn-glow);
+}
+.dn-studio-title .dn-ico {
+    width: 0.8em;
+    height: 0.8em;
+    vertical-align: -0.02em;
+}
+.dn-studio-stats {
+    font-family: var(--dn-meta);
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    color: var(--dn-mauve);
+}
+.dn-studio-head .dn-div-star {
+    margin: 0.2em 0 0.3em;
+}
+
+/* быстрые действия */
+.dn-studio-actions,
+.dn-pane-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6em;
+}
+.dn-studio-actions .dn-button {
+    margin-top: 0;
+    padding: 0.45em 0.9em;
+    font-size: 0.98em;
+}
+.dn-pane-row {
+    justify-content: flex-start;
+    margin-top: 0.7em;
+}
+
+/* вкладки */
+.dn-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2em 1.2em;
+    justify-content: center;
+    margin: 1em 0 0.6em;
+    padding-bottom: 0.15em;
+    border-bottom: 1px solid var(--dn-line);
+}
+.dn-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.35em 0.1em 0.45em;
+    font-family: var(--dn-head);
+    font-style: var(--dn-head-style);
+    font-weight: 600;
+    font-size: 1.05em;
+    color: var(--dn-faded);
+    cursor: pointer;
+    transition: color .2s ease;
+}
+.dn-tab .dn-ico {
+    font-size: 0.85em;
+}
+.dn-tab:hover,
+.dn-tab:focus-visible {
+    color: var(--dn-porcelain);
+    outline: none;
+}
+.dn-tab.is-active {
+    color: var(--dn-dusty);
+}
+.dn-tab.is-active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.2em;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--dn-dusty), transparent);
+    box-shadow: 0 0 10px var(--dn-glow);
+}
+.dn-tab-count {
+    min-width: 1.4em;
+    padding: 0 0.35em;
+    border-radius: 1em;
+    background: var(--dn-rose);
+    color: var(--dn-ink);
+    font-family: var(--dn-digits);
+    font-style: normal;
+    font-size: 0.62rem;
+    line-height: 1.5;
+    text-align: center;
+}
+.dn-tab-count:empty {
+    display: none;
+}
+.dn-pane[hidden] {
+    display: none;
+}
+.dn-pane > .dn-section:first-child,
+.dn-grid-2 > div > .dn-section:first-child {
+    margin-top: 0.3em;
+}
+
+/* главы */
+.dn-studio-chapters {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+}
+.dn-sc {
+    padding: 0.6em 0.8em 0.65em;
+    border-left: 2px solid color-mix(in srgb, var(--dn-dusty) 25%, transparent);
+    background-color: var(--dn-panel);
+}
+.dn-sc.is-current {
+    border-left-color: var(--dn-dusty);
+}
+.dn-sc-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5em;
+}
+.dn-sc-head .dushnila-chapter-jump {
+    max-width: 55%;
+    font-family: var(--dn-head);
+    font-style: var(--dn-head-style);
+    font-weight: 600;
+    font-size: 1.1em;
+}
+.dn-sc-actions {
+    display: inline-flex;
+    align-self: center;
+}
+.dn-sc-actions .dn-has-canon {
+    color: var(--dn-dusty);
+}
+.dn-sc-actions .dn-busy {
+    color: var(--dn-porcelain);
+    animation: dn-flicker 1.6s ease-in-out infinite;
+    cursor: default;
+}
+.dn-sc-summary {
+    margin: 0.3em 0 0 2em;
+    font-style: italic;
+    font-size: 0.92em;
+    line-height: 1.5;
+    color: var(--dn-mauve);
+}
+.dn-sc-summary.is-empty {
+    color: var(--dn-faded);
+}
+
+/* заметки */
+.dn-studio-notes .dn-float-entry:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+}
+
+/* проверка */
+.dn-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0 2em;
+}
+.dn-topics {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 0 1em;
+}
+.dushnila-studio .checkbox_label {
+    margin: 0.3em 0;
+}
+.dushnila-studio select.text_pole {
+    margin: 0.3em 0;
+}
+.dn-world {
+    width: 100%;
+    min-height: 6em;
+    resize: vertical;
+    font-family: var(--dn-text);
+}
+.dn-number {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    margin: 0.3em 0;
+    font-size: 0.95em;
+    color: var(--dn-mauve);
+}
+.dn-number input {
+    width: 6.5em;
+    margin: 0;
+    text-align: right;
+}
+
+/* рукопись */
+.dn-studio-ms-stats {
+    margin-bottom: 0.5em;
+    padding: 0.6em 0.8em;
+    background-color: var(--dn-panel);
+    font-family: var(--dn-meta);
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+    color: var(--dn-mauve);
+    text-align: center;
+}
+
+/* кнопка «открыть окно» в панели расширений */
+.dn-open-studio {
+    margin: 0.3em 0 0.2em;
+}
+.dn-more {
+    margin-top: 0.8em;
+}
+
+/* Petal Zine и готика — подписи вкладок в духе образа */
+.dn-look-zine .dn-tab {
+    font-weight: 400;
+    text-transform: lowercase;
+}
+.dn-look-zine .dn-tab.is-active::after {
+    height: 1px;
+    background: var(--dn-dusty);
+    box-shadow: none;
+}
+.dn-look-zine .dn-sc {
+    border-left-style: dashed;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-tab {
+    font-variant: small-caps;
+    letter-spacing: 0.08em;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-studio-stats {
+    font-variant: small-caps;
+}
 
 @media (prefers-reduced-motion: reduce) {
     .dushnila-pending .dn-ico,

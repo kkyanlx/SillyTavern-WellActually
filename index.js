@@ -20,6 +20,17 @@ const defaultSettings = {
     fabSize: 46,              // размер иконки, px
     fabOpacity: 100,          // прозрачность иконки в покое, %
     profileId: '',            // '' — текущее подключение, иначе id профиля Connection Manager
+    strictness: 'normal',     // 'gentle' | 'normal' | 'pedantic'
+    topics: {                 // что проверять
+        appearance: true, identity: true, relationships: true, places: true,
+        items: true, timeline: true, world: true, knowledge: true,
+    },
+    useCard: true,            // давать проверке карточку персонажа
+    usePersona: false,        // и описание персоны пользователя
+    minWords: 0,              // авто-режим: пропускать ответы короче N слов
+    checkLength: 600,         // длина ответа проверки, токенов
+    exportFormat: 'md',       // 'md' | 'txt'
+    studioTab: 'chapters',    // открытая вкладка большого окна
     autoCanon: true,          // составлять канон главы, когда начинается следующая
     exportUserMessages: true, // включать в рукопись сообщения пользователя
     exportNames: false,       // подписывать реплики именами
@@ -106,10 +117,50 @@ const STRINGS = {
         manuscriptSaved: 'Рукопись сохранена',
         markButton: 'Начать главу здесь',
         checkButton: 'Душнила, проверь!',
-        wandCheck: 'Душнила, проверь последний ответ',
-        wandChapter: 'Начать главу с последнего сообщения',
-        wandNotes: 'Заметки Душнилы',
-        wandExport: 'Скачать рукопись',
+        studio: {
+            open: 'Открыть окно Душнилы',
+            stats: (chapters, words, issues) => `${chapters} ${ruPlural(chapters, 'глава', 'главы', 'глав')} · ${formatNumber(words)} ${ruPlural(words, 'слово', 'слова', 'слов')} · ${issues}`,
+            noChat: 'чат не открыт',
+            actCheck: 'Проверить последний ответ',
+            actChapter: 'Глава с последнего сообщения',
+            actExport: 'Скачать рукопись',
+            tabChapters: 'Главы',
+            tabNotes: 'Заметки',
+            tabChecker: 'Проверка',
+            tabManuscript: 'Рукопись',
+            tabLook: 'Вид',
+            noCanon: 'Канона пока нет.',
+            buildMissing: 'Составить недостающие каноны',
+            nothingMissing: 'У всех законченных глав уже есть канон.',
+            dismissAll: 'Скрыть все заметки',
+            strictness: 'Строгость',
+            gentle: 'Мягко — только явные ляпы',
+            normal: 'Обычно — чёткие противоречия',
+            pedantic: 'Душно — даже мелкие детали',
+            topics: 'Что проверять',
+            topic: {
+                appearance: 'Внешность', identity: 'Имена и возраст', relationships: 'Отношения',
+                places: 'Места и дорога', items: 'Вещи и раны', timeline: 'Даты и хронология',
+                world: 'Законы мира', knowledge: 'Кто что знает',
+            },
+            sources: 'Что Душнила читает',
+            useCard: 'Карточку персонажа',
+            usePersona: 'Описание моей персоны',
+            sourcesHint: 'Канон прошлых глав и текст текущей главы она читает всегда.',
+            world: 'Заметки о мире этой истории',
+            worldHint: 'Правила мира и всё, что Душнила должна считать правдой. Хранятся в этом чате: у каждой истории свои.',
+            worldPlaceholder: 'Например: магия заживляет раны за ночь; у эльфов нет фамилий; на дворе 1312 год.',
+            worldNoChat: 'Откройте чат, чтобы написать заметки о мире.',
+            fine: 'Тонкая настройка',
+            minWords: 'Авто-режим: пропускать ответы короче, слов',
+            checkLength: 'Длина ответа проверки, токенов',
+            format: 'Формат',
+            formatMd: 'Markdown (.md)',
+            formatTxt: 'Обычный текст (.txt)',
+            copy: 'Скопировать текст',
+            copied: 'Рукопись скопирована',
+            msStats: (chapters, words, minutes) => `${chapters} ${ruPlural(chapters, 'глава', 'главы', 'глав')} · ${formatNumber(words)} ${ruPlural(words, 'слово', 'слова', 'слов')} · ≈ ${minutes} мин чтения`,
+        },
         nothingToCheck: 'Пока нечего проверять.',
         noNotes: 'Нестыковок нет — канон в безопасности.',
         profileMissing: 'Профиль подключения не найден — выбери другой в настройках Душнилы.',
@@ -140,6 +191,7 @@ const STRINGS = {
             fabSize: 'Размер',
             fabOpacity: 'Прозрачность в покое',
             fabReset: 'Вернуть иконку на место',
+            more: 'Больше настроек — в окне Душнилы (волшебная палочка)',
         },
     },
     en: {
@@ -192,10 +244,50 @@ const STRINGS = {
         manuscriptSaved: 'Manuscript saved',
         markButton: 'Start a chapter here',
         checkButton: 'Well, actually? Check this message',
-        wandCheck: 'Well, actually? Check the last reply',
-        wandChapter: 'Start a chapter at the last message',
-        wandNotes: 'Well, Actually notes',
-        wandExport: 'Download manuscript',
+        studio: {
+            open: 'Open the Well, Actually window',
+            stats: (chapters, words, issues) => `${chapters} ${enPlural(chapters, 'chapter', 'chapters')} · ${formatNumber(words)} ${enPlural(words, 'word', 'words')} · ${issues}`,
+            noChat: 'no chat open',
+            actCheck: 'Check the last reply',
+            actChapter: 'Chapter at the last message',
+            actExport: 'Download manuscript',
+            tabChapters: 'Chapters',
+            tabNotes: 'Notes',
+            tabChecker: 'Checker',
+            tabManuscript: 'Manuscript',
+            tabLook: 'Look',
+            noCanon: 'No canon yet.',
+            buildMissing: 'Build missing canons',
+            nothingMissing: 'Every finished chapter already has a canon.',
+            dismissAll: 'Dismiss all notes',
+            strictness: 'Strictness',
+            gentle: 'Gentle — only glaring slips',
+            normal: 'Normal — clear contradictions',
+            pedantic: 'Pedantic — even small details',
+            topics: 'What to look for',
+            topic: {
+                appearance: 'Appearance', identity: 'Names & ages', relationships: 'Relationships',
+                places: 'Places & travel', items: 'Items & injuries', timeline: 'Dates & timeline',
+                world: 'World rules', knowledge: 'Who knows what',
+            },
+            sources: 'What the checker reads',
+            useCard: 'Character card',
+            usePersona: 'My persona description',
+            sourcesHint: 'The canon of earlier chapters and the current chapter’s text are always included.',
+            world: 'World notes for this story',
+            worldHint: 'Rules of your world and anything the checker should treat as true. Saved in this chat, so every story has its own.',
+            worldPlaceholder: 'E.g.: magic heals wounds overnight; elves have no surnames; the year is 1312.',
+            worldNoChat: 'Open a chat to write world notes.',
+            fine: 'Fine-tuning',
+            minWords: 'Auto mode: skip replies shorter than, words',
+            checkLength: 'Check answer length, tokens',
+            format: 'Format',
+            formatMd: 'Markdown (.md)',
+            formatTxt: 'Plain text (.txt)',
+            copy: 'Copy text',
+            copied: 'Manuscript copied',
+            msStats: (chapters, words, minutes) => `${chapters} ${enPlural(chapters, 'chapter', 'chapters')} · ${formatNumber(words)} ${enPlural(words, 'word', 'words')} · ~${minutes} min read`,
+        },
         nothingToCheck: 'Nothing to check yet.',
         noNotes: 'No issues — the canon is safe.',
         profileMissing: 'Connection profile not found — pick another one in the Well, Actually settings.',
@@ -226,6 +318,7 @@ const STRINGS = {
             fabSize: 'Size',
             fabOpacity: 'Opacity when idle',
             fabReset: 'Put the icon back in its corner',
+            more: 'More options live in the Well, Actually window (magic wand)',
         },
     },
 };
@@ -237,6 +330,7 @@ function getSettings() {
     const all = ctx().extensionSettings;
     all[MODULE] = Object.assign({}, defaultSettings, all[MODULE]);
     const settings = all[MODULE];
+    settings.topics = Object.assign({}, defaultSettings.topics, settings.topics);
     // v2: появились образы; раньше по умолчанию был cherry, теперь — «Авто»
     if ((settings.version ?? 1) < SETTINGS_VERSION) {
         settings.look = 'auto';
@@ -519,12 +613,42 @@ async function editCanon(index) {
 
 const CHECK_SYSTEM = 'You are "Well, Actually", a pedantic but fair continuity checker for a work of fiction.';
 
-const CHECK_PROMPT = `Compare the NEW PASSAGE with the character card, the canon of previous chapters and the recent story.
-Report only clear contradictions with facts established earlier: appearance, names, ages, relationships, locations, possessions, injuries, timeline, rules of the world, who knows what.
+const TOPICS = ['appearance', 'identity', 'relationships', 'places', 'items', 'timeline', 'world', 'knowledge'];
+
+const TOPIC_PROMPT = {
+    appearance: 'appearance',
+    identity: 'names and ages',
+    relationships: 'relationships',
+    places: 'locations and travel',
+    items: 'possessions and injuries',
+    timeline: 'timeline, dates and the order of events',
+    world: 'rules of the world (magic, technology, society)',
+    knowledge: 'who knows what',
+};
+
+const STRICTNESS_PROMPT = {
+    gentle: 'Be lenient: report only glaring contradictions that any attentive reader would notice.',
+    normal: 'Report only clear contradictions with facts established earlier.',
+    pedantic: 'Be pedantic: also report small inconsistencies in details, numbers, dates and the order of events, as long as they really contradict something established earlier.',
+};
+
+// Инструкция собирается из настроек: строгость и темы выбирает пользователь.
+function checkInstructions() {
+    const settings = getSettings();
+    const chosen = TOPICS.filter(topic => settings.topics[topic]);
+    const topics = (chosen.length ? chosen : TOPICS).map(topic => TOPIC_PROMPT[topic]).join(', ');
+    return `Compare the NEW PASSAGE with the world notes, the character card, the canon of previous chapters and the recent story.
+${STRICTNESS_PROMPT[settings.strictness] ?? STRICTNESS_PROMPT.normal}
+Only look at these kinds of facts: ${topics}.
+Facts in the WORLD NOTES are always true, even if the story never mentions them.
 Do NOT report: style issues, new information that does not conflict with anything, deliberate plot twists, lies told by characters, or changes the text itself explains.
 
 If there are no contradictions, answer with exactly: OK
 Otherwise list each contradiction on its own line starting with "- ", in the form: what the passage says — what was established earlier and where. Write in the same language as the story. Plain text only: no markdown, no bold or italics. No other text.`;
+}
+
+// Заметки о мире живут в метаданных чата: у каждой истории свои.
+const worldNotes = () => String(ctx().chatMetadata?.dushnila_world ?? '');
 
 function buildCheckPrompt(index) {
     const { chat, getCharacterCardFields } = ctx();
@@ -533,10 +657,12 @@ function buildCheckPrompt(index) {
     const chapters = getChapters();
     const current = chapters.filter(c => c.index <= index).pop();
 
-    let card = '';
+    const settings = getSettings();
+    let card = '', persona = '';
     try {
         const fields = getCharacterCardFields();
-        card = [fields.description, fields.personality, fields.scenario].filter(Boolean).join('\n\n');
+        if (settings.useCard) card = [fields.description, fields.personality, fields.scenario].filter(Boolean).join('\n\n');
+        if (settings.usePersona) persona = fields.persona ?? '';
     } catch { /* в групповых чатах и без персонажа карточки может не быть */ }
 
     const canon = chapters
@@ -549,8 +675,10 @@ function buildCheckPrompt(index) {
     const recent = messagesText(from, index);
 
     return [
-        CHECK_PROMPT,
+        checkInstructions(),
+        `=== WORLD NOTES ===\n${cutStart(worldNotes(), budget * 0.1) || '(none)'}`,
         `=== CHARACTER CARD ===\n${cutStart(card, budget * 0.15) || '(none)'}`,
+        ...(persona ? [`=== USER'S PERSONA ===\n${cutStart(persona, budget * 0.05)}`] : []),
         `=== CANON OF PREVIOUS CHAPTERS ===\n${cutStart(canon, budget * 0.35) || '(none)'}`,
         `=== RECENT STORY ===\n${cutStart(recent, budget * 0.4) || '(none)'}`,
         `=== NEW PASSAGE (by ${message.name}) ===\n${message.mes}`,
@@ -578,7 +706,7 @@ async function checkMessage(index) {
     renderFloat();
     const checkedText = message.mes;
     try {
-        const raw = await askModel(CHECK_SYSTEM, buildCheckPrompt(index), 600);
+        const raw = await askModel(CHECK_SYSTEM, buildCheckPrompt(index), getSettings().checkLength || 600);
         const issues = parseIssues(raw);
         // Сообщение могло исчезнуть или смениться, пока модель думала.
         if (ctx().chat[index] !== message) return;
@@ -613,6 +741,8 @@ function onMessageReceived(index, type) {
     if (['first_message', 'impersonate', 'command'].includes(type)) return;
     const message = ctx().chat[index];
     if (!message || message.is_user || message.is_system) return;
+    const { minWords } = getSettings();
+    if (minWords > 0 && countWords(message.mes) < minWords) return;
     checkMessage(index);
 }
 
@@ -702,6 +832,7 @@ function renderPanel() {
     const list = $('#dushnila_chapters');
     if (!list.length) return;
 
+    renderStudio();
     const chapters = getChapters();
     if (!chapters.length) {
         list.html(`<div class="dn-empty">${T.tocEmpty(icon('book'))}</div>`);
@@ -765,7 +896,7 @@ function applyBodyClasses() {
 
     const look = currentLook();
     LOOKS.forEach(name => body.classList.toggle(`dn-look-${name}`, name === look));
-    $('#dushnila_look_hint').text(settings.look === 'auto' ? T.lookNow(LOOK_NAMES[look]) : '');
+    $('.dn-look-hint').text(settings.look === 'auto' ? T.lookNow(LOOK_NAMES[look]) : '');
 }
 
 // Темы подключают свой CSS тегами <style> в <head>: следим за ними,
@@ -839,6 +970,7 @@ function renderFloat() {
     fab.attr('title', busyCheck.size ? T.readingShort : count ? T.fabNotes(count) : T.fabClean);
 
     if (floatPanelOpen()) renderFloatPanel(notes);
+    renderStudio();
 }
 
 function renderFloatPanel(notes = collectNotes()) {
@@ -846,7 +978,26 @@ function renderFloatPanel(notes = collectNotes()) {
     const busy = busyCheck.size
         ? `<div class="dn-float-busy">${icon('spark')} ${T.reading}</div>` : '';
 
-    const entries = notes.map(note => {
+    const entries = noteEntriesHtml(notes);
+
+    const empty = notes.length ? '' : `<div class="dn-empty">${T.floatEmpty}</div>`;
+    const count = T.issues(notes.reduce((sum, n) => sum + n.issues.length, 0));
+
+    body.html(`
+        <div class="dn-check-head">
+            ${icon('glasses')}
+            <span class="dn-check-title">${T.noteHead}</span>
+            ${notes.length ? `<span class="dn-check-count">· ${count}</span>` : ''}
+            <span class="dn-check-actions">${actionButton('cross', 'dushnila-float-close', T.close)}</span>
+        </div>
+        ${busy}${empty}
+        <div class="dn-float-list">${entries}</div>`);
+    positionFloatPanel();
+}
+
+// Заметки списком: в окошке иконки и в большом окне.
+function noteEntriesHtml(notes) {
+    return notes.map(note => {
         const items = note.issues.map(issue => {
             const [claim, canon] = splitIssue(issue);
             return `<li><span class="dn-claim">${inlineMarkdown(claim)}</span>${canon
@@ -866,20 +1017,6 @@ function renderFloatPanel(notes = collectNotes()) {
                 <ul class="dn-issues">${items}</ul>
             </div>`;
     }).join('');
-
-    const empty = notes.length ? '' : `<div class="dn-empty">${T.floatEmpty}</div>`;
-    const count = T.issues(notes.reduce((sum, n) => sum + n.issues.length, 0));
-
-    body.html(`
-        <div class="dn-check-head">
-            ${icon('glasses')}
-            <span class="dn-check-title">${T.noteHead}</span>
-            ${notes.length ? `<span class="dn-check-count">· ${count}</span>` : ''}
-            <span class="dn-check-actions">${actionButton('cross', 'dushnila-float-close', T.close)}</span>
-        </div>
-        ${busy}${empty}
-        <div class="dn-float-list">${entries}</div>`);
-    positionFloatPanel();
 }
 
 function openFloatPanel() {
@@ -1014,26 +1151,42 @@ function addFloatingIcon() {
 
 // ─── Экспорт рукописи ────────────────────────────────────────────────────
 
-function buildManuscript() {
+// Какие сообщения идут в рукопись — по настройкам экспорта.
+function manuscriptMessages() {
+    const settings = getSettings();
+    return (ctx().chat ?? []).filter(message => {
+        if (message.is_system && !settings.exportHidden) return false;
+        if (message.is_user && !settings.exportUserMessages) return false;
+        return Boolean(String(message.mes ?? '').trim());
+    });
+}
+
+function buildManuscript(format = getSettings().exportFormat) {
     const { chat, name2, getCurrentChatId } = ctx();
     const settings = getSettings();
-    const lines = [`# ${name2 || getCurrentChatId() || T.manuscript}`, ''];
+    const plain = format === 'txt';
+    const included = new Set(manuscriptMessages());
+    const title = name2 || getCurrentChatId() || T.manuscript;
+    const lines = [plain ? title.toUpperCase() : `# ${title}`, ''];
     let number = 0;
 
     for (const message of chat) {
         const mark = message.extra?.dushnila;
         if (mark) {
             number++;
-            lines.push(`## ${T.chapterHeading(number, mark.title)}`, '');
+            const heading = T.chapterHeading(number, mark.title);
+            lines.push(...(plain ? ['', heading, '─'.repeat(Math.min(heading.length, 40))] : [`## ${heading}`]), '');
         }
-        if (message.is_system && !settings.exportHidden) continue;
-        if (message.is_user && !settings.exportUserMessages) continue;
-
-        const text = String(message.mes ?? '').trim();
-        if (!text) continue;
-        lines.push(settings.exportNames ? `**${message.name}:** ${text}` : text, '');
+        if (!included.has(message)) continue;
+        const text = String(message.mes).trim();
+        const name = plain ? `${message.name}: ` : `**${message.name}:** `;
+        lines.push(settings.exportNames ? name + text : text, '');
     }
     return lines.join('\n');
+}
+
+function manuscriptFileName() {
+    return (ctx().getCurrentChatId() || 'manuscript').replace(/[\\/:*?"<>|]/g, '_');
 }
 
 function exportManuscript() {
@@ -1041,30 +1194,170 @@ function exportManuscript() {
         toastr.warning(T.chatEmpty);
         return;
     }
-    const text = buildManuscript();
-    const name = (ctx().getCurrentChatId() || 'manuscript').replace(/[\\/:*?"<>|]/g, '_');
-    const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+    const plain = getSettings().exportFormat === 'txt';
+    const blob = new Blob([buildManuscript()], { type: `${plain ? 'text/plain' : 'text/markdown'};charset=utf-8` });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${name}.md`;
+    a.download = `${manuscriptFileName()}.${plain ? 'txt' : 'md'}`;
     a.click();
     URL.revokeObjectURL(url);
     toastr.success(T.manuscriptSaved);
 }
 
+async function copyManuscript() {
+    if (!ctx().chat?.length) {
+        toastr.warning(T.chatEmpty);
+        return;
+    }
+    try {
+        await navigator.clipboard.writeText(buildManuscript());
+        toastr.success(T.studio.copied);
+    } catch (error) {
+        toastr.error(errorText(error));
+    }
+}
+
+// ─── Поля настроек ───────────────────────────────────────────────────────
+// Одни и те же настройки живут в панели расширений и в большом окне.
+// Поле с data-dn-key="имя" само читает и пишет getSettings()[имя]
+// (вложенные — через точку: "topics.timeline").
+
+const getPath = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
+function setPath(obj, path, value) {
+    const keys = path.split('.');
+    const last = keys.pop();
+    keys.reduce((o, k) => (o[k] ??= {}), obj)[last] = value;
+}
+
+const field = {
+    checkbox: (key, label) => `
+        <label class="checkbox_label">
+            <input type="checkbox" data-dn-key="${key}">
+            <span>${label}</span>
+        </label>`,
+    select: (key, options, cls = '') => `
+        <select class="text_pole ${cls}" data-dn-key="${key}">
+            ${options.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}
+        </select>`,
+    range: (key, label, min, max, step, unit) => `
+        <label class="dn-range">
+            <span>${label}</span>
+            <input type="range" min="${min}" max="${max}" step="${step}" data-dn-key="${key}" data-dn-type="number">
+            <output data-dn-out="${key}" data-dn-unit="${unit}"></output>
+        </label>`,
+    number: (key, label, min, max, step) => `
+        <label class="dn-number">
+            <span>${label}</span>
+            <input type="number" class="text_pole" min="${min}" max="${max}" step="${step}" data-dn-key="${key}" data-dn-type="number">
+        </label>`,
+};
+
+// Готовые группы полей — чтобы панель и окно не расходились.
+function checkModeFields() {
+    const S = T.settings;
+    return field.select('checkMode', [['off', S.modeOff], ['manual', S.modeManual], ['auto', S.modeAuto]])
+        + `<div class="dn-hint">${S.checkHint}</div>`;
+}
+
+function connectionFields() {
+    return `<select class="text_pole dn-profile-select" data-dn-key="profileId"></select>
+        <div class="dn-hint dn-profile-hint"></div>`;
+}
+
+function fabFields() {
+    const S = T.settings;
+    return `<div class="dn-fab-settings">
+            ${field.range('fabSize', S.fabSize, 30, 80, 2, 'px')}
+            ${field.range('fabOpacity', S.fabOpacity, 15, 100, 5, '%')}
+            <div class="dn-link" data-dn-action="fab-reset" role="button" tabindex="0">${S.fabReset}</div>
+        </div>`;
+}
+
+function noteStyleField() {
+    const S = T.settings;
+    return field.select('noteStyle', [['float', S.noteFloat], ['inline', S.noteInline]]);
+}
+
+function lookFields() {
+    const S = T.settings;
+    return field.select('look', [['auto', S.lookAuto], ['cherry', 'Shadow Cherry'], ['zine', 'Petal Zine'],
+        ['haunted', 'Haunted'], ['holy', 'Holy'], ['native', S.lookNative]])
+        + '<div class="dn-hint dn-look-hint"></div>';
+}
+
+function exportFields() {
+    const S = T.settings;
+    return field.checkbox('exportUserMessages', S.exportUserMessages)
+        + field.checkbox('exportNames', S.exportNames)
+        + field.checkbox('exportHidden', S.exportHidden);
+}
+
+// Разложить значения настроек по всем полям (кроме того, что сейчас правят).
+function syncControls(scope = document, except = null) {
+    const settings = getSettings();
+    $(scope).find('[data-dn-key]').each(function () {
+        if (this === except) return;
+        const value = getPath(settings, this.dataset.dnKey);
+        if (this.type === 'checkbox') this.checked = Boolean(value);
+        else this.value = String(value ?? '');
+    });
+    $(scope).find('[data-dn-out]').each(function () {
+        this.textContent = `${getPath(settings, this.dataset.dnOut)}${this.dataset.dnUnit ?? ''}`;
+    });
+    applyBodyClasses();
+}
+
+// Что ещё сделать, когда настройка поменялась.
+const settingEffects = {
+    checkMode: () => renderFloat(),
+    noteStyle: () => refresh(),
+    fabSize: () => { applyFabLook(); placeFabFromSettings(); },
+    fabOpacity: () => applyFabLook(),
+};
+
+function onControlChanged(event) {
+    const el = event.target;
+    const live = el.type === 'range' || el.type === 'number';
+    if ((event.type === 'input') !== live) return; // range/number — на ходу, остальное — по change
+    let value = el.type === 'checkbox' ? el.checked : el.value;
+    if (el.dataset.dnType === 'number') {
+        value = Number(value);
+        if (!Number.isFinite(value)) return;
+    }
+    const key = el.dataset.dnKey;
+    setPath(getSettings(), key, value);
+    ctx().saveSettingsDebounced();
+    settingEffects[key]?.();
+    syncControls(document, el);
+}
+
+// Список профилей перечитываем, когда их добавляют, меняют или удаляют.
+function fillProfiles(scope = document) {
+    const S = T.settings;
+    const selected = getSettings().profileId;
+    const profiles = availableProfiles().sort((a, b) => a.name.localeCompare(b.name));
+    const missing = selected && !profiles.some(p => p.id === selected);
+
+    $(scope).find('.dn-profile-select').each(function () {
+        const select = $(this).empty().append(new Option(S.currentConnection, ''));
+        if (profiles.length || missing) {
+            const group = $('<optgroup>').attr('label', S.profiles);
+            profiles.forEach(p => group.append(new Option(p.name, p.id)));
+            if (missing) group.append(new Option(`⚠ ${selected}`, selected));
+            select.append(group);
+        }
+        select.val(selected);
+    });
+    $(scope).find('.dn-profile-hint').text(connectionManager() ? S.connectionHint : S.noConnectionManager);
+}
+
 // ─── Панель в меню расширений ────────────────────────────────────────────
+// Короткая: оглавление и главное. Всё остальное — в большом окне.
 
 function addSettingsPanel() {
-    const settings = getSettings();
     const S = T.settings;
-    const checkbox = (key, label) => `
-        <label class="checkbox_label">
-            <input type="checkbox" data-dushnila-setting="${key}" ${settings[key] ? 'checked' : ''}>
-            <span>${label}</span>
-        </label>`;
-
-    $('#extensions_settings2').append(`
+    const panel = $(`
         <div class="dushnila-settings">
             <div class="inline-drawer">
                 <div class="inline-drawer-toggle inline-drawer-header">
@@ -1072,140 +1365,44 @@ function addSettingsPanel() {
                     <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
-                    <div class="dn-section">${S.contents}</div>
-                    <div id="dushnila_chapters" class="dn-toc dn-corners"></div>
-                    ${checkbox('autoCanon', S.autoCanon)}
-
-                    <div class="dn-section">${S.check}</div>
-                    <select id="dushnila_check_mode" class="text_pole">
-                        <option value="off">${S.modeOff}</option>
-                        <option value="manual">${S.modeManual}</option>
-                        <option value="auto">${S.modeAuto}</option>
-                    </select>
-                    <div class="dn-hint">${S.checkHint}</div>
-                    <select id="dushnila_note_style" class="text_pole">
-                        <option value="float">${S.noteFloat}</option>
-                        <option value="inline">${S.noteInline}</option>
-                    </select>
-                    <div id="dushnila_fab_settings" class="dn-fab-settings">
-                        <label class="dn-range">
-                            <span>${S.fabSize}</span>
-                            <input id="dushnila_fab_size" type="range" min="30" max="80" step="2">
-                            <output id="dushnila_fab_size_value"></output>
-                        </label>
-                        <label class="dn-range">
-                            <span>${S.fabOpacity}</span>
-                            <input id="dushnila_fab_opacity" type="range" min="15" max="100" step="5">
-                            <output id="dushnila_fab_opacity_value"></output>
-                        </label>
-                        <div id="dushnila_fab_reset" class="dn-link" role="button" tabindex="0">${S.fabReset}</div>
+                    <div class="dn-button dn-corners dn-open-studio" data-dn-action="studio" role="button" tabindex="0">
+                        ${icon('glasses')} ${T.studio.open}
                     </div>
 
+                    <div class="dn-section">${S.contents}</div>
+                    <div id="dushnila_chapters" class="dn-toc dn-corners"></div>
+                    ${field.checkbox('autoCanon', S.autoCanon)}
+
+                    <div class="dn-section">${S.check}</div>
+                    ${checkModeFields()}
+                    ${noteStyleField()}
+                    ${fabFields()}
+
                     <div class="dn-section">${S.connection}</div>
-                    <select id="dushnila_profile" class="text_pole"></select>
-                    <div id="dushnila_profile_hint" class="dn-hint"></div>
+                    ${connectionFields()}
 
                     <div class="dn-section">${S.manuscript}</div>
-                    ${checkbox('exportUserMessages', S.exportUserMessages)}
-                    ${checkbox('exportNames', S.exportNames)}
-                    ${checkbox('exportHidden', S.exportHidden)}
-                    <div id="dushnila_export" class="dn-button dn-corners" role="button" tabindex="0">
+                    ${exportFields()}
+                    <div class="dn-button dn-corners" data-dn-action="export" role="button" tabindex="0">
                         ${icon('download')} ${S.download}
                     </div>
 
                     <div class="dn-section">${S.look}</div>
-                    <select id="dushnila_look" class="text_pole">
-                        <option value="auto">${S.lookAuto}</option>
-                        <option value="cherry">Shadow Cherry</option>
-                        <option value="zine">Petal Zine</option>
-                        <option value="haunted">Haunted</option>
-                        <option value="holy">Holy</option>
-                        <option value="native">${S.lookNative}</option>
-                    </select>
-                    <div id="dushnila_look_hint" class="dn-hint"></div>
+                    ${lookFields()}
+                    <div class="dn-hint dn-more">${S.more}</div>
                 </div>
             </div>
         </div>`);
-
-    $('[data-dushnila-setting]').on('change', function () {
-        getSettings()[this.dataset.dushnilaSetting] = this.checked;
-        ctx().saveSettingsDebounced();
-    });
-    $('#dushnila_check_mode').val(settings.checkMode).on('change', function () {
-        getSettings().checkMode = this.value;
-        ctx().saveSettingsDebounced();
-        applyBodyClasses();
-        renderFloat();
-    });
-    $('#dushnila_note_style').val(settings.noteStyle).on('change', function () {
-        getSettings().noteStyle = this.value;
-        ctx().saveSettingsDebounced();
-        applyBodyClasses();
-        refresh();
-    });
-
-    // Летающая иконка: размер, прозрачность, «вернуть на место»
-    const showRangeValues = () => {
-        const { fabSize, fabOpacity } = getSettings();
-        $('#dushnila_fab_size_value').text(`${fabSize}px`);
-        $('#dushnila_fab_opacity_value').text(`${fabOpacity}%`);
-    };
-    $('#dushnila_fab_size').val(settings.fabSize).on('input', function () {
-        getSettings().fabSize = Number(this.value);
-        applyFabLook();
-        placeFabFromSettings();
-        showRangeValues();
-        ctx().saveSettingsDebounced();
-    });
-    $('#dushnila_fab_opacity').val(settings.fabOpacity).on('input', function () {
-        getSettings().fabOpacity = Number(this.value);
-        applyFabLook();
-        showRangeValues();
-        ctx().saveSettingsDebounced();
-    });
-    $('#dushnila_fab_reset').on('click', () => {
-        getSettings().fabPos = null;
-        placeFabFromSettings();
-        ctx().saveSettingsDebounced();
-    });
-    showRangeValues();
-
-    // Подключение
-    fillProfiles();
-    $('#dushnila_profile').on('change', function () {
-        getSettings().profileId = this.value;
-        ctx().saveSettingsDebounced();
-    });
-    $('#dushnila_look').val(settings.look).on('change', function () {
-        getSettings().look = this.value;
-        ctx().saveSettingsDebounced();
-        applyBodyClasses();
-    });
-    $('#dushnila_export').on('click', exportManuscript);
+    $('#extensions_settings2').append(panel);
+    fillProfiles(panel);
+    syncControls(panel);
 }
 
-// Список профилей перечитываем, когда их добавляют, меняют или удаляют.
-function fillProfiles() {
-    const select = $('#dushnila_profile');
-    if (!select.length) return;
-    const S = T.settings;
-    const settings = getSettings();
-    const profiles = availableProfiles().sort((a, b) => a.name.localeCompare(b.name));
-    const selected = settings.profileId;
-    const missing = selected && !profiles.some(p => p.id === selected);
+// ─── Большое окно ────────────────────────────────────────────────────────
+// Открывается из волшебной палочки и из панели расширений.
 
-    select.empty().append(new Option(S.currentConnection, ''));
-    if (profiles.length || missing) {
-        const group = $('<optgroup>').attr('label', S.profiles);
-        profiles.forEach(p => group.append(new Option(p.name, p.id)));
-        if (missing) group.append(new Option(`⚠ ${selected}`, selected));
-        select.append(group);
-    }
-    select.val(selected);
-    $('#dushnila_profile_hint').text(connectionManager() ? S.connectionHint : S.noConnectionManager);
-}
-
-// ─── Волшебная палочка ───────────────────────────────────────────────────
+const STUDIO_TABS = ['chapters', 'notes', 'checker', 'manuscript', 'look'];
+const studio = () => $('.dushnila-studio');
 
 // Последнее «настоящее» сообщение: не системное, при желании — не от пользователя.
 function lastMessageIndex({ skipUser = false } = {}) {
@@ -1218,39 +1415,249 @@ function lastMessageIndex({ skipUser = false } = {}) {
     return -1;
 }
 
-function showNotes() {
-    if (getSettings().noteStyle === 'float' && fabVisible()) {
-        openFloatPanel();
-        return;
-    }
-    const latest = collectNotes()[0];
-    latest ? jumpTo(latest.index) : toastr.info(T.noNotes);
+function studioHtml() {
+    const S = T.settings;
+    const W = T.studio;
+    const tabIcons = { chapters: 'book', notes: 'glasses', checker: 'spark', manuscript: 'scroll', look: 'quill' };
+    const tabNames = { chapters: W.tabChapters, notes: W.tabNotes, checker: W.tabChecker, manuscript: W.tabManuscript, look: W.tabLook };
+    const topics = TOPICS.map(topic => field.checkbox(`topics.${topic}`, W.topic[topic])).join('');
+
+    return `
+    <div class="dushnila-studio">
+        <header class="dn-studio-head">
+            <div class="dn-studio-kicker" data-dn-studio="story"></div>
+            <div class="dn-studio-title">${icon('glasses')} ${T.name}</div>
+            <div class="dn-studio-stats" data-dn-studio="stats"></div>
+            <div class="dn-div-star" aria-hidden="true">✦</div>
+        </header>
+
+        <div class="dn-studio-actions">
+            <div class="dn-button dn-corners dn-needs-check" data-dn-action="check-last" role="button" tabindex="0">${icon('glasses')} ${W.actCheck}</div>
+            <div class="dn-button dn-corners" data-dn-action="chapter-last" role="button" tabindex="0">${icon('book')} ${W.actChapter}</div>
+            <div class="dn-button dn-corners" data-dn-action="export" role="button" tabindex="0">${icon('download')} ${W.actExport}</div>
+        </div>
+
+        <nav class="dn-tabs" role="tablist">
+            ${STUDIO_TABS.map(tab => `
+                <div class="dn-tab" role="tab" tabindex="0" data-dn-tab="${tab}">
+                    ${icon(tabIcons[tab])}<span>${tabNames[tab]}</span>${tab === 'notes' ? '<sup class="dn-tab-count" data-dn-studio="note-count"></sup>' : ''}
+                </div>`).join('')}
+        </nav>
+
+        <section class="dn-pane" data-dn-pane="chapters">
+            <div class="dn-studio-chapters" data-dn-studio="chapters"></div>
+            <div class="dn-pane-row">
+                <div class="dn-link" data-dn-action="build-missing" role="button" tabindex="0">${icon('scroll')} ${W.buildMissing}</div>
+            </div>
+            ${field.checkbox('autoCanon', S.autoCanon)}
+        </section>
+
+        <section class="dn-pane" data-dn-pane="notes">
+            <div class="dn-studio-notes" data-dn-studio="notes"></div>
+            <div class="dn-pane-row">
+                <div class="dn-link" data-dn-action="dismiss-all" role="button" tabindex="0">${icon('cross')} ${W.dismissAll}</div>
+            </div>
+        </section>
+
+        <section class="dn-pane" data-dn-pane="checker">
+            <div class="dn-grid-2">
+                <div>
+                    <div class="dn-section">${S.check}</div>
+                    ${checkModeFields()}
+                    <div class="dn-section">${W.strictness}</div>
+                    ${field.select('strictness', [['gentle', W.gentle], ['normal', W.normal], ['pedantic', W.pedantic]])}
+                    <div class="dn-section">${S.connection}</div>
+                    ${connectionFields()}
+                </div>
+                <div>
+                    <div class="dn-section">${W.topics}</div>
+                    <div class="dn-topics">${topics}</div>
+                    <div class="dn-section">${W.sources}</div>
+                    ${field.checkbox('useCard', W.useCard)}
+                    ${field.checkbox('usePersona', W.usePersona)}
+                    <div class="dn-hint">${W.sourcesHint}</div>
+                </div>
+            </div>
+            <div class="dn-section">${W.world}</div>
+            <textarea class="text_pole dn-world" rows="5" data-dn-studio="world" placeholder="${escapeHtml(W.worldPlaceholder)}"></textarea>
+            <div class="dn-hint" data-dn-studio="world-hint"></div>
+            <div class="dn-section">${W.fine}</div>
+            ${field.number('minWords', W.minWords, 0, 2000, 10)}
+            ${field.number('checkLength', W.checkLength, 100, 4000, 50)}
+        </section>
+
+        <section class="dn-pane" data-dn-pane="manuscript">
+            <div class="dn-studio-ms-stats" data-dn-studio="ms-stats"></div>
+            ${exportFields()}
+            <div class="dn-section">${W.format}</div>
+            ${field.select('exportFormat', [['md', W.formatMd], ['txt', W.formatTxt]])}
+            <div class="dn-pane-row">
+                <div class="dn-button dn-corners" data-dn-action="export" role="button" tabindex="0">${icon('download')} ${S.download}</div>
+                <div class="dn-button dn-corners" data-dn-action="copy" role="button" tabindex="0">${icon('scroll')} ${W.copy}</div>
+            </div>
+        </section>
+
+        <section class="dn-pane" data-dn-pane="look">
+            <div class="dn-section">${S.look}</div>
+            ${lookFields()}
+            <div class="dn-section">${S.icon}</div>
+            ${noteStyleField()}
+            ${fabFields()}
+        </section>
+    </div>`;
 }
 
-function addWandItems() {
-    const item = (id, iconName, label) => `
-        <div id="${id}" class="list-group-item flex-container flexGap5 dn-wand-item" tabindex="0">
-            <div class="extensionsMenuExtensionButton">${icon(iconName)}</div>
-            <span>${label}</span>
-        </div>`;
-    $('#extensionsMenu').append(`
-        <div id="dushnila_wand_container" class="extension_container">
-            ${item('dushnila_wand_check', 'glasses', T.wandCheck)}
-            ${item('dushnila_wand_notes', 'scroll', T.wandNotes)}
-            ${item('dushnila_wand_chapter', 'book', T.wandChapter)}
-            ${item('dushnila_wand_export', 'download', T.wandExport)}
-        </div>`);
+function selectStudioTab(tab) {
+    if (!STUDIO_TABS.includes(tab)) tab = 'chapters';
+    getSettings().studioTab = tab;
+    ctx().saveSettingsDebounced();
+    studio().find('[data-dn-tab]').each(function () {
+        const active = this.dataset.dnTab === tab;
+        this.classList.toggle('is-active', active);
+        this.setAttribute('aria-selected', String(active));
+    });
+    studio().find('[data-dn-pane]').each(function () { this.hidden = this.dataset.dnPane !== tab; });
+}
 
-    $('#dushnila_wand_check').on('click', () => {
+function studioChapterHtml(c, isLast) {
+    const W = T.studio;
+    let canonButtons;
+    if (busyCanon.has(c.index)) {
+        canonButtons = `<span class="dn-act dn-busy" title="${T.canonBusy}">${icon('spark')}</span>`;
+    } else if (c.canon) {
+        canonButtons = actionButton('scroll', 'dushnila-canon-edit dn-has-canon', T.openCanon)
+            + actionButton('redo', 'dushnila-canon-build', T.rebuildCanon);
+    } else {
+        canonButtons = actionButton('scroll', 'dushnila-canon-build', T.buildCanon);
+    }
+    const summary = c.canon?.summary?.trim();
+    const short = summary && summary.length > 220 ? summary.slice(0, 220).replace(/\s+\S*$/, '') + '…' : summary;
+    return `
+        <div class="dn-sc ${isLast ? 'is-current' : ''}" data-index="${c.index}">
+            <div class="dn-sc-head">
+                <span class="dn-toc-num">${toRoman(c.number)}.</span>
+                <span class="dushnila-chapter-jump" role="button" tabindex="0" title="${T.goToChapter}">${escapeHtml(c.title)}</span>
+                <span class="dn-toc-leader"></span>
+                <span class="dn-toc-words">${formatNumber(c.words)}</span>
+                <span class="dn-sc-actions">
+                    ${canonButtons}
+                    ${actionButton('quill', 'dushnila-rename', T.rename)}
+                    ${actionButton('cross', 'dushnila-remove', T.removeChapter)}
+                </span>
+            </div>
+            <div class="dn-sc-summary ${short ? '' : 'is-empty'}">${short ? escapeHtml(short) : W.noCanon}</div>
+        </div>`;
+}
+
+// Перерисовать живые части окна: главы, заметки, счётчики. Поля настроек не трогаем.
+function renderStudio() {
+    const root = studio();
+    if (!root.length) return;
+    const W = T.studio;
+    const hasChat = Boolean(ctx().getCurrentChatId());
+    const chapters = getChapters();
+    const notes = collectNotes();
+    const issueCount = notes.reduce((sum, n) => sum + n.issues.length, 0);
+    const words = (ctx().chat ?? []).reduce((sum, m) => sum + (m.is_system ? 0 : countWords(m.mes)), 0);
+    const part = name => root.find(`[data-dn-studio="${name}"]`);
+
+    part('story').text(hasChat ? (ctx().name2 || ctx().getCurrentChatId()) : W.noChat);
+    part('stats').text(hasChat ? W.stats(chapters.length, words, T.issues(issueCount)) : '');
+    part('note-count').text(notes.length || '');
+
+    part('chapters').html(chapters.length
+        ? chapters.map((c, i) => studioChapterHtml(c, i === chapters.length - 1)).join('')
+        : `<div class="dn-empty">${T.tocEmpty(icon('book'))}</div>`);
+
+    const busy = busyCheck.size ? `<div class="dn-float-busy">${icon('spark')} ${T.reading}</div>` : '';
+    part('notes').html(busy + (notes.length ? noteEntriesHtml(notes) : `<div class="dn-empty">${T.floatEmpty}</div>`));
+
+    const msWords = manuscriptMessages().reduce((sum, m) => sum + countWords(m.mes), 0);
+    part('ms-stats').text(W.msStats(chapters.length, msWords, Math.max(1, Math.round(msWords / (LANG === 'ru' ? 180 : 230)))));
+
+    const world = part('world');
+    if (!world.is(':focus')) world.val(worldNotes());
+    world.prop('disabled', !hasChat);
+    part('world-hint').text(hasChat ? W.worldHint : W.worldNoChat);
+}
+
+async function openStudio() {
+    if (studio().length) return;
+    const root = $(studioHtml());
+    fillProfiles(root);
+    syncControls(root);
+
+    root.on('click', '[data-dn-tab]', function () { selectStudioTab(this.dataset.dnTab); });
+    root.on('input', '[data-dn-studio="world"]', function () {
+        const meta = ctx().chatMetadata;
+        if (!meta || !ctx().getCurrentChatId()) return;
+        meta.dushnila_world = this.value;
+        ctx().saveMetadataDebounced();
+    });
+
+    const { callGenericPopup, POPUP_TYPE } = ctx();
+    const closed = callGenericPopup(root, POPUP_TYPE.TEXT, '', {
+        wide: true, large: true, allowVerticalScrolling: true, leftAlign: true, okButton: T.close,
+    });
+    renderStudio();
+    selectStudioTab(getSettings().studioTab);
+    await closed;
+}
+
+function closeStudio() {
+    studio().closest('dialog').find('.popup-button-ok').trigger('click');
+}
+
+async function buildMissingCanons() {
+    const chapters = getChapters();
+    // последняя глава ещё пишется — её канон составим, когда начнётся следующая
+    const missing = chapters.slice(0, -1).filter(c => !c.canon);
+    if (!missing.length) {
+        toastr.info(T.studio.nothingMissing);
+        return;
+    }
+    for (const chapter of missing) await buildCanon(chapter.index);
+}
+
+async function dismissAllNotes() {
+    const notes = collectNotes();
+    if (!notes.length) return;
+    notes.forEach(note => delete ctx().chat[note.index].extra.dushnila_check);
+    await ctx().saveChat();
+    refresh();
+}
+
+const studioActions = {
+    'studio': () => openStudio(),
+    'check-last': () => {
         const index = lastMessageIndex({ skipUser: true });
         index < 0 ? toastr.info(T.nothingToCheck) : checkMessage(index);
-    });
-    $('#dushnila_wand_notes').on('click', showNotes);
-    $('#dushnila_wand_chapter').on('click', () => {
+    },
+    'chapter-last': () => {
         const index = lastMessageIndex();
-        if (index >= 0) markChapter(index);
-    });
-    $('#dushnila_wand_export').on('click', exportManuscript);
+        index < 0 ? toastr.info(T.chatEmpty) : markChapter(index);
+    },
+    'export': () => exportManuscript(),
+    'copy': () => copyManuscript(),
+    'build-missing': () => buildMissingCanons(),
+    'dismiss-all': () => dismissAllNotes(),
+    'fab-reset': () => {
+        getSettings().fabPos = null;
+        placeFabFromSettings();
+        ctx().saveSettingsDebounced();
+    },
+};
+
+// ─── Волшебная палочка ───────────────────────────────────────────────────
+
+function addWandItem() {
+    $('#extensionsMenu').append(`
+        <div id="dushnila_wand_container" class="extension_container">
+            <div id="dushnila_wand" class="list-group-item flex-container flexGap5 dn-wand-item" tabindex="0" data-dn-action="studio">
+                <div class="extensionsMenuExtensionButton">${icon('glasses')}</div>
+                <span>${T.name}</span>
+            </div>
+        </div>`);
 }
 
 // ─── Кнопки в меню сообщения ─────────────────────────────────────────────
@@ -1271,7 +1678,7 @@ function addMessageButtons() {
 jQuery(() => {
     addSettingsPanel();
     addMessageButtons();
-    addWandItems();
+    addWandItem();
     addFloatingIcon();
     applyBodyClasses();
     watchThemeChanges();
@@ -1281,25 +1688,34 @@ jQuery(() => {
         const entry = $(el).closest('.dn-float-entry');
         return Number(entry.length ? entry.data('index') : $(el).closest('.mes').attr('mesid'));
     };
-    const dividerIndex = el => Number($(el).closest('.dushnila-divider').data('index'));
-    const chapterIndex = el => Number($(el).closest('.dushnila-chapter').data('index'));
+    const dividerIndex = el => Number($(el).closest('.dushnila-divider, .dn-sc').data('index'));
+    const chapterIndex = el => Number($(el).closest('.dushnila-chapter, .dn-sc').data('index'));
+    // Переход к сообщению из большого окна: окно сначала закрываем, иначе чат не видно.
+    const leaveStudio = el => { if ($(el).closest('.dushnila-studio').length) closeStudio(); };
 
     $(document).on('click', '.dushnila-mark', function () { markChapter(mesIndex(this)); });
     $(document).on('click', '.dushnila-check-btn, .dushnila-recheck', function () { checkMessage(mesIndex(this)); });
     $(document).on('click', '.dushnila-dismiss', function () { dismissCheck(mesIndex(this)); });
     $(document).on('click', '.dushnila-float-close', closeFloatPanel);
     $(document).on('click', '.dushnila-jump', function () {
+        leaveStudio(this);
         jumpTo(mesIndex(this));
         if (window.innerWidth < 700) closeFloatPanel(); // на телефоне окошко загораживает чат
     });
     $(document).on('click', '.dushnila-rename', function () { markChapter(dividerIndex(this)); });
     $(document).on('click', '.dushnila-remove', function () { removeChapter(dividerIndex(this)); });
-    $(document).on('click', '.dushnila-chapter-jump', function () { jumpTo(chapterIndex(this)); });
+    $(document).on('click', '.dushnila-chapter-jump', function () {
+        leaveStudio(this);
+        jumpTo(chapterIndex(this));
+    });
     $(document).on('click', '.dushnila-canon-build', function () { buildCanon(chapterIndex(this)); });
     $(document).on('click', '.dushnila-canon-edit', function () { editCanon(chapterIndex(this)); });
 
     // Наши кнопки-иконки нажимаются и с клавиатуры (Enter / пробел).
-    $(document).on('keydown', '.dn-act, .dushnila-chapter-jump, #dushnila_export, #dushnila_fab_reset, .dn-wand-item', function (event) {
+    $(document).on('click', '[data-dn-action]', function () { studioActions[this.dataset.dnAction]?.(); });
+    $(document).on('input change', '[data-dn-key]', onControlChanged);
+
+    $(document).on('keydown', '.dn-act, .dushnila-chapter-jump, [data-dn-action], [data-dn-tab]', function (event) {
         if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
             this.click();
@@ -1311,7 +1727,7 @@ jQuery(() => {
     [eventTypes.CONNECTION_PROFILE_CREATED, eventTypes.CONNECTION_PROFILE_DELETED, eventTypes.CONNECTION_PROFILE_UPDATED,
         eventTypes.CONNECTION_PROFILE_LOADED]
         .filter(Boolean)
-        .forEach(type => eventSource.on(type, () => setTimeout(fillProfiles, 0)));
+        .forEach(type => eventSource.on(type, () => setTimeout(() => { fillProfiles(); syncControls(); }, 0)));
     [
         eventTypes.CHAT_CHANGED,
         eventTypes.MORE_MESSAGES_LOADED,
