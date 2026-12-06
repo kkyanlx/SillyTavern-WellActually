@@ -30,6 +30,8 @@ const defaultSettings = {
     minWords: 0,              // авто-режим: пропускать ответы короче N слов
     checkLength: 600,         // длина ответа проверки, токенов
     exportFormat: 'md',       // 'md' | 'txt'
+    splitScope: 'rest',       // ИИ-главы: 'rest' — после последней главы | 'all' — заново всю историю
+    splitLength: 'balanced',  // 'short' | 'balanced' | 'long'
     studioTab: 'chapters',    // открытая вкладка большого окна
     autoCanon: true,          // составлять канон главы, когда начинается следующая
     exportUserMessages: true, // включать в рукопись сообщения пользователя
@@ -159,9 +161,41 @@ const STRINGS = {
             formatTxt: 'Обычный текст (.txt)',
             copy: 'Скопировать текст',
             copied: 'Рукопись скопирована',
+            split: 'Главы с помощью ИИ',
+            splitHint: 'Модель прочитает историю и предложит, где начинаются главы и как их назвать. Ничего не изменится, пока вы не подтвердите.',
+            splitRest: 'Только то, что после последней главы',
+            splitAll: 'Всю историю заново (текущие главы заменятся)',
+            splitShort: 'Главы покороче',
+            splitBalanced: 'Главы средней длины',
+            splitLong: 'Главы подлиннее',
+            splitButton: 'Предложить главы',
+            splitReading: part => `Душнила читает историю${part > 1 ? ` (часть ${part})` : ''}…`,
+            splitNothing: 'После последней главы пока нечего делить.',
+            splitNone: 'Модель не предложила новых глав.',
+            splitKicker: 'Главы от ИИ',
+            splitReviewTitle: n => `${n} ${ruPlural(n, 'глава', 'главы', 'глав')}`,
+            splitReplaceWarn: 'Текущие главы и их канон будут заменены.',
+            splitAddAfter: title => `Новые главы добавятся после главы «${title}».`,
+            splitBuildCanons: 'Сразу составить канон законченных глав (по запросу на главу)',
+            splitApply: 'Создать главы',
+            splitDone: n => `Глав создано: ${n}`,
+            splitFailed: error => `Не получилось разбить на главы: ${error}`,
             msStats: (chapters, words, minutes) => `${chapters} ${ruPlural(chapters, 'глава', 'главы', 'глав')} · ${formatNumber(words)} ${ruPlural(words, 'слово', 'слова', 'слов')} · ≈ ${minutes} мин чтения`,
         },
         nothingToCheck: 'Пока нечего проверять.',
+        fixTitle: 'Исправить сообщение с ИИ',
+        fixing: 'Душнила правит сообщение…',
+        fixKicker: 'Исправление',
+        fixLabel: 'Исправленный текст — можно поправить перед заменой',
+        fixOriginal: 'Как было',
+        fixReplace: 'Заменить сообщение',
+        fixApplied: 'Сообщение исправлено',
+        fixFailed: error => `Не получилось исправить: ${error}`,
+        fixStale: 'Сообщение изменилось, пока модель думала — исправление не применено.',
+        remindTitle: 'Напомнить модели в следующем ответе (скрытый OOC)',
+        remindQueued: 'В следующем ответе модель получит скрытое OOC-напоминание.',
+        reminderPending: n => `Скрытое напоминание для следующего ответа: ${n} ${ruPlural(n, 'факт', 'факта', 'фактов')}`,
+        reminderCancel: 'Отменить напоминание',
         noNotes: 'Нестыковок нет — канон в безопасности.',
         profileMissing: 'Профиль подключения не найден — выбери другой в настройках Душнилы.',
         settings: {
@@ -286,9 +320,41 @@ const STRINGS = {
             formatTxt: 'Plain text (.txt)',
             copy: 'Copy text',
             copied: 'Manuscript copied',
+            split: 'AI chapters',
+            splitHint: 'The model reads the story and suggests where chapters begin and what to call them. Nothing changes until you confirm.',
+            splitRest: 'Only the part after the last chapter',
+            splitAll: 'The whole story again (replaces current chapters)',
+            splitShort: 'Shorter chapters',
+            splitBalanced: 'Medium chapters',
+            splitLong: 'Longer chapters',
+            splitButton: 'Suggest chapters',
+            splitReading: part => `Reading the story${part > 1 ? ` (part ${part})` : ''}…`,
+            splitNothing: 'Nothing to split after the last chapter yet.',
+            splitNone: 'The model didn’t suggest any new chapters.',
+            splitKicker: 'AI chapters',
+            splitReviewTitle: n => `${n} ${enPlural(n, 'chapter', 'chapters')}`,
+            splitReplaceWarn: 'Current chapters and their canon will be replaced.',
+            splitAddAfter: title => `New chapters will be added after “${title}”.`,
+            splitBuildCanons: 'Build canons for finished chapters right away (one request each)',
+            splitApply: 'Create chapters',
+            splitDone: n => `Chapters created: ${n}`,
+            splitFailed: error => `Couldn’t split into chapters: ${error}`,
             msStats: (chapters, words, minutes) => `${chapters} ${enPlural(chapters, 'chapter', 'chapters')} · ${formatNumber(words)} ${enPlural(words, 'word', 'words')} · ~${minutes} min read`,
         },
         nothingToCheck: 'Nothing to check yet.',
+        fixTitle: 'Fix the message with AI',
+        fixing: 'Fixing the message…',
+        fixKicker: 'Fix',
+        fixLabel: 'Corrected text — you can edit it before replacing',
+        fixOriginal: 'Original',
+        fixReplace: 'Replace message',
+        fixApplied: 'Message fixed',
+        fixFailed: error => `Couldn’t fix it: ${error}`,
+        fixStale: 'The message changed while the model was working — the fix was not applied.',
+        remindTitle: 'Remind the model in the next reply (hidden OOC)',
+        remindQueued: 'The next reply will get a hidden OOC reminder.',
+        reminderPending: n => `Hidden reminder for the next reply: ${n} ${enPlural(n, 'fact', 'facts')}`,
+        reminderCancel: 'Cancel reminder',
         noNotes: 'No issues — the canon is safe.',
         profileMissing: 'Connection profile not found — pick another one in the Well, Actually settings.',
         settings: {
@@ -516,6 +582,184 @@ function jumpTo(index) {
     setTimeout(() => el.classList.remove('dushnila-flash'), 1500);
 }
 
+// ─── Главы с помощью ИИ ──────────────────────────────────────────────────
+// Модель читает историю (длинные сообщения — в сокращении) и предлагает,
+// где начинаются главы. Длинную историю читаем частями.
+
+const SPLIT_SYSTEM = 'You are an experienced fiction editor who divides stories into chapters.';
+
+const SPLIT_PROMPT = `Below is a story as numbered messages; long messages are shortened with "…". Split it into chapters by plot and meaning.
+For each chapter give the number of the message where it starts and a short, evocative title in the same language as the story (no "Chapter N", no quotes).
+Answer only with lines in this format and nothing else:
+#<message number> | <title>`;
+
+const SPLIT_LENGTH_PROMPT = {
+    short: 'Prefer shorter chapters: start a new one at every clear change of scene.',
+    balanced: 'Aim for chapters of a comfortable length: start a new one when the scene, time, place or story arc clearly changes.',
+    long: 'Prefer long chapters: start a new one only at major turns of the story.',
+};
+
+function excerpt(text, max = 600) {
+    const flat = String(text ?? '').replace(/\s+/g, ' ').trim();
+    return flat.length <= max ? flat : `${flat.slice(0, max * 0.7)} … ${flat.slice(-max * 0.25)}`;
+}
+
+function parseSplit(raw) {
+    const found = [];
+    for (const line of String(raw ?? '').split('\n')) {
+        const match = line.match(/^[^\d#]*#?\s*(\d+)\s*[|:—–-]\s*(.+?)\s*$/);
+        if (!match) continue;
+        const title = match[2]
+            .replace(/^(?:chapter|глава)\s+[\divxlc]+\s*[.:—–-]\s*/i, '')
+            .replace(/^[\s*_"'«“]+|[\s*_"'»”]+$/g, '');
+        if (title) found.push({ index: Number(match[1]), title });
+    }
+    return found;
+}
+
+let splitting = false;
+
+async function suggestChapters() {
+    const chat = ctx().chat ?? [];
+    if (splitting) return;
+    if (!chat.length) {
+        toastr.warning(T.chatEmpty);
+        return;
+    }
+    const W = T.studio;
+    const settings = getSettings();
+    const replace = settings.splitScope === 'all';
+    const existing = getChapters();
+    const eligible = i => Boolean(chat[i] && !chat[i].is_system && String(chat[i].mes ?? '').trim());
+    const firstEligible = from => { for (let i = from; i < chat.length; i++) if (eligible(i)) return i; return -1; };
+
+    // known — глава, которая уже начата и продолжается в читаемой части
+    let known = !replace && existing.length ? { index: existing.at(-1).index, title: existing.at(-1).title } : null;
+    let from = known ? known.index : 0;
+    if (known && firstEligible(known.index + 1) < 0) {
+        toastr.info(W.splitNothing);
+        return;
+    }
+
+    const proposals = [];
+    const budget = charBudget();
+    let progressToast = null; // одно уведомление о ходе чтения, а не стопка
+    splitting = true;
+    renderStudio();
+    try {
+        for (let part = 1; part <= 20 && from < chat.length; part++) {
+            const lines = [];
+            let size = 0, end = from;
+            for (let i = from; i < chat.length; i++) {
+                end = i + 1;
+                if (!eligible(i)) continue;
+                const line = `#${i} ${chat[i].name}: ${excerpt(chat[i].mes)}`;
+                if (size + line.length > budget && lines.length >= 2) { end = i; break; }
+                lines.push(line);
+                size += line.length;
+            }
+            if (!lines.length) break;
+
+            const start = firstEligible(from);
+            let head;
+            if (!known) head = `The first chapter starts at message #${start}; include it in your list.`;
+            else if (known.index >= from) head = `Message #${known.index} starts the chapter "${known.title}". Do not list it again; list only chapters that start after it.`;
+            else head = `This part continues the chapter "${known.title}", which started earlier. List only chapters that start in this part.`;
+
+            if (progressToast) toastr.clear(progressToast);
+            progressToast = toastr.info(W.splitReading(part), '', { timeOut: 0, extendedTimeOut: 0 });
+            const raw = await askModel(SPLIT_SYSTEM,
+                `${SPLIT_PROMPT}\n${SPLIT_LENGTH_PROMPT[settings.splitLength] ?? SPLIT_LENGTH_PROMPT.balanced}\n${head}\n\n=== STORY ===\n${lines.join('\n\n')}`,
+                800);
+
+            const seen = new Set(proposals.map(p => p.index));
+            const found = parseSplit(raw)
+                .filter(p => p.index >= from && p.index < end && eligible(p.index) && (!known || p.index > known.index) && !seen.has(p.index))
+                .sort((a, b) => a.index - b.index)
+                .filter((p, i, list) => i === 0 || p.index !== list[i - 1].index);
+            if (!known && !found.some(p => p.index === start)) {
+                found.unshift({ index: start, title: T.chapterN(existing.length + proposals.length + 1) });
+            }
+            proposals.push(...found);
+            if (end >= chat.length) break;
+
+            // Следующую часть начинаем с последней предложенной главы, чтобы
+            // модель видела её целиком; если она в самом начале части — идём дальше.
+            const last = proposals.at(-1);
+            if (last && last.index - from > (end - from) / 3) {
+                known = { index: last.index, title: last.title };
+                from = last.index;
+            } else {
+                if (last) known = { index: last.index, title: last.title };
+                from = end;
+            }
+        }
+    } catch (error) {
+        console.error(LOG, 'split', error);
+        toastr.error(W.splitFailed(errorText(error)));
+        return;
+    } finally {
+        if (progressToast) toastr.clear(progressToast);
+        splitting = false;
+        renderStudio();
+    }
+
+    if (!proposals.length) {
+        toastr.info(W.splitNone);
+        return;
+    }
+    await reviewSplit(proposals, replace, existing);
+}
+
+async function reviewSplit(proposals, replace, existing) {
+    const W = T.studio;
+    const { chat, callGenericPopup, POPUP_TYPE, POPUP_RESULT } = ctx();
+    const rows = proposals.map((p, i) => `
+        <div class="dn-split-row">
+            <input type="checkbox" checked data-split="${i}">
+            <div class="dn-split-main">
+                <div class="dn-split-at">#${p.index} · ${escapeHtml(chat[p.index].name)}</div>
+                <input type="text" class="text_pole" data-split-title="${i}">
+                <div class="dn-split-preview">${escapeHtml(excerpt(chat[p.index].mes, 160))}</div>
+            </div>
+        </div>`).join('');
+    const note = replace
+        ? (existing.length ? W.splitReplaceWarn : '')
+        : (existing.length ? W.splitAddAfter(escapeHtml(existing.at(-1).title)) : '');
+    const form = $(`
+        <div class="dushnila-editor dn-split-review">
+            <div class="dn-editor-kicker">${W.splitKicker}</div>
+            <div class="dn-editor-title">${W.splitReviewTitle(proposals.length)}</div>
+            <div class="dn-div-star">✦</div>
+            ${note ? `<div class="dn-hint">${note}</div>` : ''}
+            <div class="dn-split-list">${rows}</div>
+            <label class="checkbox_label"><input type="checkbox" data-split-canons><span>${W.splitBuildCanons}</span></label>
+        </div>`);
+    proposals.forEach((p, i) => form.find(`[data-split-title="${i}"]`).val(p.title));
+
+    const result = await callGenericPopup(form, POPUP_TYPE.TEXT, '', {
+        okButton: W.splitApply, cancelButton: T.cancel, wide: true, allowVerticalScrolling: true,
+    });
+    if (result !== POPUP_RESULT.AFFIRMATIVE) return;
+
+    const chosen = proposals
+        .map((p, i) => ({ ...p, title: String(form.find(`[data-split-title="${i}"]`).val()).trim() || p.title }))
+        .filter((p, i) => form.find(`[data-split="${i}"]`).prop('checked'));
+    if (!chosen.length) return;
+
+    if (replace) ctx().chat.forEach(message => { if (message.extra?.dushnila) delete message.extra.dushnila; });
+    for (const p of chosen) {
+        const message = ctx().chat[p.index];
+        if (!message) continue;
+        message.extra ??= {};
+        message.extra.dushnila = { title: p.title };
+    }
+    await ctx().saveChat();
+    refresh();
+    toastr.success(W.splitDone(chosen.length));
+    if (form.find('[data-split-canons]').prop('checked')) buildMissingCanons();
+}
+
 // ─── Канон главы ─────────────────────────────────────────────────────────
 
 const CANON_SYSTEM = 'You are a meticulous continuity editor for a work of fiction.';
@@ -665,10 +909,7 @@ function buildCheckPrompt(index) {
         if (settings.usePersona) persona = fields.persona ?? '';
     } catch { /* в групповых чатах и без персонажа карточки может не быть */ }
 
-    const canon = chapters
-        .filter(c => c.index < index && c.canon && c !== current)
-        .map(c => `Chapter ${c.number} "${c.title}":\n${c.canon.summary}\n${c.canon.facts}`)
-        .join('\n\n');
+    const canon = canonBefore(index);
 
     // Свежий текст: с начала текущей главы (или последние сообщения, если глав нет).
     const from = current ? current.index : Math.max(0, index - 40);
@@ -683,6 +924,16 @@ function buildCheckPrompt(index) {
         `=== RECENT STORY ===\n${cutStart(recent, budget * 0.4) || '(none)'}`,
         `=== NEW PASSAGE (by ${message.name}) ===\n${message.mes}`,
     ].join('\n\n');
+}
+
+// Канон глав, законченных до сообщения index.
+function canonBefore(index) {
+    const chapters = getChapters();
+    const current = chapters.filter(c => c.index <= index).pop();
+    return chapters
+        .filter(c => c.index < index && c.canon && c !== current)
+        .map(c => `Chapter ${c.number} "${c.title}":\n${c.canon.summary}\n${c.canon.facts}`)
+        .join('\n\n');
 }
 
 function parseIssues(raw) {
@@ -736,6 +987,175 @@ async function dismissCheck(index) {
     renderFloat();
 }
 
+// ─── Исправление нестыковок ──────────────────────────────────────────────
+// Два способа: переписать сообщение (с предпросмотром) или скрыто напомнить
+// модели в следующем ответе — как OOC, только его не видно в чате.
+
+const FIX_SYSTEM = 'You are a careful fiction editor who fixes continuity mistakes.';
+
+// Актуальные нестыковки сообщения (если его не меняли после проверки).
+function currentIssues(index) {
+    const message = ctx().chat[index];
+    const check = message?.extra?.dushnila_check;
+    return check?.status === 'issues' && check.mes === message.mes ? check.issues : [];
+}
+
+function buildFixPrompt(index, issues) {
+    const message = ctx().chat[index];
+    const budget = charBudget();
+    return [
+        `Rewrite the PASSAGE so that it no longer contradicts the established facts. Fix only these problems:
+${issues.map(issue => `- ${issue}`).join('\n')}
+
+Change as little as possible. Keep the language, style, voice, point of view, length, paragraphs and formatting (including *asterisks*, quotes and any other markup) exactly as they are. Do not add notes, comments or explanations. Output only the corrected passage.`,
+        `=== WORLD NOTES ===\n${cutStart(worldNotes(), budget * 0.1) || '(none)'}`,
+        `=== CANON OF PREVIOUS CHAPTERS ===\n${cutStart(canonBefore(index), budget * 0.35) || '(none)'}`,
+        `=== PASSAGE (by ${message.name}) ===\n${message.mes}`,
+    ].join('\n\n');
+}
+
+// Модели иногда заворачивают ответ в ``` или подписывают «Corrected passage:».
+function cleanFix(raw) {
+    return String(raw ?? '').trim()
+        .replace(/^```[^\n]*\n([\s\S]*?)\n?```$/, '$1')
+        .replace(/^(?:corrected|fixed|revised)?\s*passage\s*:\s*\n/i, '')
+        .trim();
+}
+
+const busyFix = new Set();
+
+async function fixMessage(index) {
+    const message = ctx().chat[index];
+    const issues = currentIssues(index);
+    if (!message || !issues.length || busyFix.has(index)) return;
+
+    busyFix.add(index);
+    refresh();
+    toastr.info(T.fixing);
+    const original = message.mes;
+    try {
+        const raw = await askModel(FIX_SYSTEM, buildFixPrompt(index, issues),
+            Math.min(4000, Math.ceil(original.length / 2.5) + 200));
+        const fixed = cleanFix(raw);
+        if (!fixed) throw new Error(T.emptyAnswer);
+        busyFix.delete(index);
+        refresh();
+        await reviewFix(index, original, fixed, issues);
+    } catch (error) {
+        console.error(LOG, 'fix', error);
+        toastr.error(T.fixFailed(errorText(error)));
+    } finally {
+        busyFix.delete(index);
+        refresh();
+    }
+}
+
+async function reviewFix(index, original, fixed, issues) {
+    const { callGenericPopup, POPUP_TYPE, POPUP_RESULT } = ctx();
+    const message = ctx().chat[index];
+    const items = issues.map(issue => {
+        const [claim, canon] = splitIssue(issue);
+        return `<li><span class="dn-claim">${inlineMarkdown(claim)}</span>${canon
+            ? `<span class="dn-canon">${inlineMarkdown(canon)}</span>` : ''}</li>`;
+    }).join('');
+    const form = $(`
+        <div class="dushnila-editor dn-fix-review">
+            <div class="dn-editor-kicker">${T.fixKicker}</div>
+            <div class="dn-editor-title">#${index} · ${escapeHtml(message.name)}</div>
+            <div class="dn-div-star">✦</div>
+            <ul class="dn-issues">${items}</ul>
+            <label class="dn-field-label">${T.fixLabel}</label>
+            <textarea class="text_pole" rows="12"></textarea>
+            <details class="dn-fix-original">
+                <summary>${T.fixOriginal}</summary>
+                <div class="dn-fix-original-text"></div>
+            </details>
+        </div>`);
+    form.find('textarea').val(fixed);
+    form.find('.dn-fix-original-text').text(original);
+
+    const result = await callGenericPopup(form, POPUP_TYPE.TEXT, '', {
+        okButton: T.fixReplace, cancelButton: T.cancel, wide: true, allowVerticalScrolling: true,
+    });
+    if (result !== POPUP_RESULT.AFFIRMATIVE) return;
+    const text = String(form.find('textarea').val()).trim();
+    if (!text) return;
+    // Пока смотрели предпросмотр, сообщение могли отредактировать или свайпнуть.
+    if (ctx().chat[index] !== message || message.mes !== original) {
+        toastr.warning(T.fixStale);
+        return;
+    }
+    await replaceMessageText(index, text);
+    toastr.success(T.fixApplied);
+}
+
+async function replaceMessageText(index, text) {
+    const { chat, updateMessageBlock, eventSource, eventTypes, saveChat } = ctx();
+    const message = chat[index];
+    message.mes = text;
+    if (Array.isArray(message.swipes)) message.swipes[message.swipe_id ?? 0] = text;
+    updateMessageBlock(index, message);
+    await eventSource.emit(eventTypes.MESSAGE_EDITED, index);
+    await saveChat();
+    refresh();
+}
+
+// Скрытое напоминание: копим факты в метаданных чата и подмешиваем их
+// в промпт следующего ответа; когда ответ пришёл — убираем.
+const REMINDER_KEY = `${MODULE}_reminder`;
+const pendingReminder = () => ctx().chatMetadata?.dushnila_reminder?.issues ?? [];
+
+function applyReminder() {
+    const issues = ctx().getCurrentChatId() ? pendingReminder() : [];
+    const text = issues.length ? `[OOC: Continuity note from the editor. Earlier story text contradicted established facts:
+${issues.map(issue => `- ${issue}`).join('\n')}
+From now on stay consistent with the established facts and do not repeat these mistakes. If it fits naturally, smooth the contradiction over within the story. Do not mention this note.]` : '';
+    // 1 — внутри чата, глубина 1, роль 0 — system
+    ctx().setExtensionPrompt?.(REMINDER_KEY, text, 1, 1, false, 0);
+}
+
+function remindModel(index) {
+    const issues = currentIssues(index);
+    const meta = ctx().chatMetadata;
+    if (!issues.length || !meta) return;
+    meta.dushnila_reminder = { issues: [...new Set([...pendingReminder(), ...issues])] };
+    ctx().saveMetadataDebounced();
+    applyReminder();
+    toastr.success(T.remindQueued);
+    refresh();
+}
+
+function cancelReminder() {
+    const meta = ctx().chatMetadata;
+    if (!meta?.dushnila_reminder) return;
+    delete meta.dushnila_reminder;
+    ctx().saveMetadataDebounced();
+    applyReminder();
+    refresh();
+}
+
+function onReplyForReminder(index, type) {
+    if (!pendingReminder().length || ['first_message', 'command', 'impersonate'].includes(type)) return;
+    const message = ctx().chat[index];
+    if (message && !message.is_user && !message.is_system) cancelReminder();
+}
+
+function reminderHtml() {
+    const issues = pendingReminder();
+    if (!issues.length) return '';
+    return `<div class="dn-reminder">${icon('bubble')}
+        <span class="dn-reminder-text">${T.reminderPending(issues.length)}</span>
+        ${actionButton('cross', 'dushnila-reminder-cancel', T.reminderCancel)}</div>`;
+}
+
+// Кнопки «исправить» и «напомнить» для сообщения с нестыковками.
+function fixButtons(index) {
+    const fix = busyFix.has(index)
+        ? `<span class="dn-act dn-busy" title="${T.fixing}">${icon('spark')}</span>`
+        : actionButton('mend', 'dushnila-fix', T.fixTitle);
+    return fix + actionButton('bubble', 'dushnila-remind', T.remindTitle);
+}
+
 function onMessageReceived(index, type) {
     if (getSettings().checkMode !== 'auto') return;
     if (['first_message', 'impersonate', 'command'].includes(type)) return;
@@ -776,6 +1196,10 @@ function renderCheck(index) {
             html = `<div class="dushnila-check dushnila-ok"><div class="dn-check-body">
                 ${icon('glasses')} ${T.okLine} ${actions}</div></div>`;
         } else {
+            const issueActions = `<span class="dn-check-actions">
+                ${fixButtons(index)}
+                ${actionButton('redo', 'dushnila-recheck', T.recheck)}
+                ${actionButton('cross', 'dushnila-dismiss', T.dismiss)}</span>`;
             const items = check.issues.map(issue => {
                 const [claim, canon] = splitIssue(issue);
                 return `<li><span class="dn-claim">${inlineMarkdown(claim)}</span>${canon
@@ -790,7 +1214,7 @@ function renderCheck(index) {
                         ${icon('glasses')}
                         <span class="dn-check-title">${T.noteHead}</span>
                         <span class="dn-check-count">· ${count}</span>
-                        ${actions}
+                        ${issueActions}
                     </div>
                     <ul class="dn-issues">${items}</ul>
                 </div>
@@ -990,7 +1414,7 @@ function renderFloatPanel(notes = collectNotes()) {
             ${notes.length ? `<span class="dn-check-count">· ${count}</span>` : ''}
             <span class="dn-check-actions">${actionButton('cross', 'dushnila-float-close', T.close)}</span>
         </div>
-        ${busy}${empty}
+        ${reminderHtml()}${busy}${empty}
         <div class="dn-float-list">${entries}</div>`);
     positionFloatPanel();
 }
@@ -1010,6 +1434,7 @@ function noteEntriesHtml(notes) {
                     <span class="dn-float-where">${where}#${note.index} · ${escapeHtml(note.name)}</span>
                     <span class="dn-check-actions">
                         ${actionButton('jump', 'dushnila-jump', T.goToMessage)}
+                        ${fixButtons(note.index)}
                         ${actionButton('redo', 'dushnila-recheck', T.recheck)}
                         ${actionButton('cross', 'dushnila-dismiss', T.dismiss)}
                     </span>
@@ -1450,6 +1875,16 @@ function studioHtml() {
                 <div class="dn-link" data-dn-action="build-missing" role="button" tabindex="0">${icon('scroll')} ${W.buildMissing}</div>
             </div>
             ${field.checkbox('autoCanon', S.autoCanon)}
+
+            <div class="dn-section">${W.split}</div>
+            <div class="dn-hint">${W.splitHint}</div>
+            <div class="dn-grid-2 dn-split-options">
+                ${field.select('splitScope', [['rest', W.splitRest], ['all', W.splitAll]])}
+                ${field.select('splitLength', [['short', W.splitShort], ['balanced', W.splitBalanced], ['long', W.splitLong]])}
+            </div>
+            <div class="dn-pane-row">
+                <div class="dn-button dn-corners dn-split-button" data-dn-action="split" role="button" tabindex="0">${icon('spark')} ${W.splitButton}</div>
+            </div>
         </section>
 
         <section class="dn-pane" data-dn-pane="notes">
@@ -1570,10 +2005,12 @@ function renderStudio() {
         : `<div class="dn-empty">${T.tocEmpty(icon('book'))}</div>`);
 
     const busy = busyCheck.size ? `<div class="dn-float-busy">${icon('spark')} ${T.reading}</div>` : '';
-    part('notes').html(busy + (notes.length ? noteEntriesHtml(notes) : `<div class="dn-empty">${T.floatEmpty}</div>`));
+    part('notes').html(reminderHtml() + busy + (notes.length ? noteEntriesHtml(notes) : `<div class="dn-empty">${T.floatEmpty}</div>`));
 
     const msWords = manuscriptMessages().reduce((sum, m) => sum + countWords(m.mes), 0);
     part('ms-stats').text(W.msStats(chapters.length, msWords, Math.max(1, Math.round(msWords / (LANG === 'ru' ? 180 : 230)))));
+
+    root.find('[data-dn-action="split"]').toggleClass('is-busy', splitting);
 
     const world = part('world');
     if (!world.is(':focus')) world.val(worldNotes());
@@ -1640,6 +2077,7 @@ const studioActions = {
     'export': () => exportManuscript(),
     'copy': () => copyManuscript(),
     'build-missing': () => buildMissingCanons(),
+    'split': () => suggestChapters(),
     'dismiss-all': () => dismissAllNotes(),
     'fab-reset': () => {
         getSettings().fabPos = null;
@@ -1696,6 +2134,9 @@ jQuery(() => {
     $(document).on('click', '.dushnila-mark', function () { markChapter(mesIndex(this)); });
     $(document).on('click', '.dushnila-check-btn, .dushnila-recheck', function () { checkMessage(mesIndex(this)); });
     $(document).on('click', '.dushnila-dismiss', function () { dismissCheck(mesIndex(this)); });
+    $(document).on('click', '.dushnila-fix', function () { fixMessage(mesIndex(this)); });
+    $(document).on('click', '.dushnila-remind', function () { remindModel(mesIndex(this)); });
+    $(document).on('click', '.dushnila-reminder-cancel', cancelReminder);
     $(document).on('click', '.dushnila-float-close', closeFloatPanel);
     $(document).on('click', '.dushnila-jump', function () {
         leaveStudio(this);
@@ -1724,6 +2165,8 @@ jQuery(() => {
 
     const { eventSource, eventTypes } = ctx();
     eventSource.on(eventTypes.MESSAGE_RECEIVED, onMessageReceived);
+    eventSource.on(eventTypes.MESSAGE_RECEIVED, onReplyForReminder);
+    eventSource.on(eventTypes.CHAT_CHANGED, applyReminder);
     [eventTypes.CONNECTION_PROFILE_CREATED, eventTypes.CONNECTION_PROFILE_DELETED, eventTypes.CONNECTION_PROFILE_UPDATED,
         eventTypes.CONNECTION_PROFILE_LOADED]
         .filter(Boolean)
@@ -1738,5 +2181,6 @@ jQuery(() => {
         eventTypes.CHARACTER_MESSAGE_RENDERED,
     ].forEach(type => eventSource.on(type, refresh));
 
+    applyReminder();
     refresh();
 });

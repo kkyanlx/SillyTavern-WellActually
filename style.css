@@ -14,6 +14,8 @@
     --dn-ico-cross: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6.5 6.5l11 11M17.5 6.5l-11 11%22/%3E%3C/svg%3E");
     --dn-ico-download: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3.8v11.2%22/%3E%3Cpath d=%22M7.6 10.8L12 15.2l4.4-4.4%22/%3E%3Cpath d=%22M4.8 19.6h14.4%22/%3E%3Cpath d=%22M12 19.6v0%22/%3E%3C/svg%3E");
     --dn-ico-jump: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4.5 12h13%22/%3E%3Cpath d=%22M13 6.8l5.2 5.2-5.2 5.2%22/%3E%3Cpath d=%22M20.2 4.5v15%22/%3E%3C/svg%3E");
+    --dn-ico-mend: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3.8 20.2L14.6 9.4%22/%3E%3Cpath d=%22M13 7.8l3.2 3.2%22/%3E%3Cpath d=%22M18.5 2.8Q18.9 5.1 21.2 5.5Q18.9 5.9 18.5 8.2Q18.1 5.9 15.8 5.5Q18.1 5.1 18.5 2.8Z%22 fill=%22%23000%22 stroke=%22none%22/%3E%3Cpath d=%22M8.5 3.6v2.6M7.2 4.9h2.6%22/%3E%3C/svg%3E");
+    --dn-ico-bubble: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 4.8h14a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-8.2L6 20v-3.6H5a2 2 0 0 1-2-2V6.8a2 2 0 0 1 2-2z%22/%3E%3Cpath d=%22M8 10.6h.01M12 10.6h.01M16 10.6h.01%22 stroke-width=%222.4%22/%3E%3C/svg%3E");
     --dn-ico-spark: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 2.5Q12.9 11.1 21.5 12Q12.9 12.9 12 21.5Q11.1 12.9 2.5 12Q11.1 11.1 12 2.5Z%22 fill=%22%23000%22 stroke=%22none%22/%3E%3C/svg%3E");
 }
 
@@ -162,6 +164,8 @@ body.dn-look-native {
 .dn-ico-download { --dn-i: var(--dn-ico-download); }
 .dn-ico-spark    { --dn-i: var(--dn-ico-spark); }
 .dn-ico-jump     { --dn-i: var(--dn-ico-jump); }
+.dn-ico-mend     { --dn-i: var(--dn-ico-mend); }
+.dn-ico-bubble   { --dn-i: var(--dn-ico-bubble); }
 
 /* кнопки в меню сообщения */
 .mes_button.dushnila-mark::before,
@@ -1544,6 +1548,115 @@ body.dn-lang-en.dn-look-zine .dn-canon::before { content: "per canon: "; }
 }
 :is(.dn-look-haunted, .dn-look-holy) .dn-studio-stats {
     font-variant: small-caps;
+}
+
+
+/* ✦ скрытое напоминание, исправление, главы от ИИ */
+.dn-reminder {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-top: 0.6em;
+    padding: 0.45em 0.6em;
+    border: 1px dashed color-mix(in srgb, var(--dn-dusty) 35%, transparent);
+    font-family: var(--dn-meta);
+    font-size: 0.76rem;
+    letter-spacing: 0.03em;
+    color: var(--dn-mauve);
+}
+.dn-reminder > .dn-ico {
+    color: var(--dn-dusty);
+}
+.dn-reminder-text {
+    flex: 1;
+}
+.dn-studio-notes > .dn-reminder:first-child {
+    margin: 0 0 0.8em;
+}
+.dn-check-actions .dn-busy {
+    color: var(--dn-porcelain);
+    animation: dn-flicker 1.6s ease-in-out infinite;
+    cursor: default;
+}
+.dn-fix-review .dn-issues {
+    margin: 0.2em 0 0.4em;
+}
+.dn-fix-review textarea {
+    font-family: var(--dn-text);
+    line-height: 1.5;
+}
+.dn-fix-original {
+    margin-top: 0.6em;
+}
+.dn-fix-original summary {
+    font-family: var(--dn-meta);
+    font-size: 0.74rem;
+    letter-spacing: 0.08em;
+    color: var(--dn-faded);
+    cursor: pointer;
+}
+.dn-fix-original-text {
+    margin-top: 0.4em;
+    padding: 0.6em 0.8em;
+    background-color: var(--dn-panel);
+    font-style: italic;
+    color: var(--dn-mauve);
+    white-space: pre-wrap;
+    line-height: 1.5;
+}
+.dn-split-options {
+    gap: 0 1em;
+}
+.dn-split-button.is-busy {
+    pointer-events: none;
+    opacity: 0.65;
+}
+.dn-split-button.is-busy .dn-ico {
+    animation: dn-flicker 1.6s ease-in-out infinite;
+}
+.dn-split-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+    margin: 0.4em 0 0.6em;
+}
+.dn-split-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7em;
+    padding: 0.55em 0.7em;
+    border-left: 2px solid color-mix(in srgb, var(--dn-dusty) 30%, transparent);
+    background-color: var(--dn-panel);
+}
+.dn-split-row > input[type="checkbox"] {
+    margin-top: 0.35em;
+}
+.dn-split-row:has(> input:not(:checked)) {
+    opacity: 0.5;
+}
+.dn-split-main {
+    flex: 1;
+    min-width: 0;
+}
+.dn-split-at {
+    font-family: var(--dn-meta);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: var(--dn-faded);
+}
+.dn-split-main .text_pole {
+    width: 100%;
+    margin: 0.2em 0;
+    font-family: var(--dn-head);
+    font-style: var(--dn-head-style);
+    font-weight: 600;
+    font-size: 1.05em;
+}
+.dn-split-preview {
+    font-style: italic;
+    font-size: 0.88em;
+    line-height: 1.45;
+    color: var(--dn-mauve);
 }
 
 @media (prefers-reduced-motion: reduce) {
