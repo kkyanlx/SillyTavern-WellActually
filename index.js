@@ -32,6 +32,7 @@ const defaultSettings = {
     exportFormat: 'md',       // 'md' | 'txt'
     splitScope: 'rest',       // ИИ-главы: 'rest' — после последней главы | 'all' — заново всю историю
     splitLength: 'balanced',  // 'short' | 'balanced' | 'long'
+    scanScope: 'all',         // проверка всей истории: 'all' | 'last' (последняя глава)
     studioTab: 'chapters',    // открытая вкладка большого окна
     autoCanon: true,          // составлять канон главы, когда начинается следующая
     exportUserMessages: true, // включать в рукопись сообщения пользователя
@@ -161,6 +162,17 @@ const STRINGS = {
             formatTxt: 'Обычный текст (.txt)',
             copy: 'Скопировать текст',
             copied: 'Рукопись скопирована',
+            scanButton: 'Проверить всю историю',
+            scanStop: (part, total) => `Остановить (${part}/${total})`,
+            scanAll: 'Все главы и сообщения',
+            scanLast: 'Только последнюю главу',
+            scanHint: 'Сообщения проверяются пачками, глава за главой: запросов намного меньше, чем по одному. Найденное появится здесь, в заметках.',
+            scanConfirm: (n, last) => `Душнила вычитает ${last ? 'последнюю главу' : 'историю целиком'}: ${n} ${ruPlural(n, 'запрос', 'запроса', 'запросов')} к модели. Начинаем?`,
+            scanProgress: (part, total) => `Душнила вычитывает историю: часть ${part} из ${total}…`,
+            scanFound: (issues, messages) => `Вообще-то… ${issues} в ${messages} ${ruPlural(messages, 'сообщении', 'сообщениях', 'сообщениях')}`,
+            scanClean: 'Нестыковок не нашлось — канон в безопасности.',
+            scanStopped: 'Проверка остановлена. Что успели найти — в заметках.',
+            scanFailed: error => `Не получилось проверить историю: ${error}`,
             split: 'Главы с помощью ИИ',
             splitHint: 'Модель прочитает историю и предложит, где начинаются главы и как их назвать. Ничего не изменится, пока вы не подтвердите.',
             splitRest: 'Только то, что после последней главы',
@@ -320,6 +332,17 @@ const STRINGS = {
             formatTxt: 'Plain text (.txt)',
             copy: 'Copy text',
             copied: 'Manuscript copied',
+            scanButton: 'Check the whole story',
+            scanStop: (part, total) => `Stop (${part}/${total})`,
+            scanAll: 'All chapters and messages',
+            scanLast: 'Only the last chapter',
+            scanHint: 'Messages are checked in batches, chapter by chapter, which takes far fewer requests than one by one. Findings show up here, in the notes.',
+            scanConfirm: (n, last) => `This reads ${last ? 'the last chapter' : 'the whole story'}: ${n} ${enPlural(n, 'request', 'requests')} to the model. Start?`,
+            scanProgress: (part, total) => `Reading the whole story: part ${part} of ${total}…`,
+            scanFound: (issues, messages) => `Well, actually… ${issues} in ${messages} ${enPlural(messages, 'message', 'messages')}`,
+            scanClean: 'No issues found — the canon is safe.',
+            scanStopped: 'Check stopped. Whatever was found is in the notes.',
+            scanFailed: error => `Couldn’t check the story: ${error}`,
             split: 'AI chapters',
             splitHint: 'The model reads the story and suggests where chapters begin and what to call them. Nothing changes until you confirm.',
             splitRest: 'Only the part after the last chapter',
@@ -877,15 +900,20 @@ const STRICTNESS_PROMPT = {
 };
 
 // Инструкция собирается из настроек: строгость и темы выбирает пользователь.
-function checkInstructions() {
+// Общие правила для проверки одного сообщения и всей истории.
+function checkRules() {
     const settings = getSettings();
     const chosen = TOPICS.filter(topic => settings.topics[topic]);
     const topics = (chosen.length ? chosen : TOPICS).map(topic => TOPIC_PROMPT[topic]).join(', ');
-    return `Compare the NEW PASSAGE with the world notes, the character card, the canon of previous chapters and the recent story.
-${STRICTNESS_PROMPT[settings.strictness] ?? STRICTNESS_PROMPT.normal}
+    return `${STRICTNESS_PROMPT[settings.strictness] ?? STRICTNESS_PROMPT.normal}
 Only look at these kinds of facts: ${topics}.
 Facts in the WORLD NOTES are always true, even if the story never mentions them.
-Do NOT report: style issues, new information that does not conflict with anything, deliberate plot twists, lies told by characters, or changes the text itself explains.
+Do NOT report: style issues, new information that does not conflict with anything, deliberate plot twists, lies told by characters, or changes the text itself explains.`;
+}
+
+function checkInstructions() {
+    return `Compare the NEW PASSAGE with the world notes, the character card, the canon of previous chapters and the recent story.
+${checkRules()}
 
 If there are no contradictions, answer with exactly: OK
 Otherwise list each contradiction on its own line starting with "- ", in the form: what the passage says — what was established earlier and where. Write in the same language as the story. Plain text only: no markdown, no bold or italics. No other text.`;
@@ -985,6 +1013,162 @@ async function dismissCheck(index) {
     await ctx().saveChat();
     renderCheck(index);
     renderFloat();
+}
+
+// ─── Проверка всей истории ───────────────────────────────────────────────
+// Сообщения идут пачками, глава за главой. В каждом запросе — канон прошлых
+// глав, заметки о мире, карточка и (для второй и следующих пачек главы)
+// конец уже прочитанного текста этой главы. Модель отвечает строками
+// «#номер | что сказано — что было», их раскладываем по сообщениям.
+
+const scan = { running: false, abort: false, part: 0, total: 0 };
+
+function scanCardText() {
+    const settings = getSettings();
+    let card = '', persona = '';
+    try {
+        const fields = ctx().getCharacterCardFields();
+        if (settings.useCard) card = [fields.description, fields.personality, fields.scenario].filter(Boolean).join('\n\n');
+        if (settings.usePersona) persona = fields.persona ?? '';
+    } catch { /* в групповых чатах карточки может не быть */ }
+    return { card, persona };
+}
+
+// Пачки: [{ chapter, from, to }] — сообщения [from, to) одной главы.
+function planScan() {
+    const chat = ctx().chat ?? [];
+    const settings = getSettings();
+    const budget = charBudget() * 0.5;
+    let chapters = getChapters();
+    // без глав вся история — одна «глава»
+    if (!chapters.length || chapters[0].index > 0) {
+        chapters = [{ index: 0, end: chapters[0]?.index ?? chat.length, number: 0, title: '' }, ...chapters];
+    }
+    if (settings.scanScope === 'last') chapters = chapters.slice(-1);
+
+    const batches = [];
+    for (const chapter of chapters) {
+        let from = chapter.index, size = 0, count = 0;
+        for (let i = chapter.index; i < chapter.end; i++) {
+            const m = chat[i];
+            if (!m || m.is_system || !String(m.mes ?? '').trim()) continue;
+            const length = m.mes.length + 20;
+            if (count && size + length > budget) {
+                batches.push({ chapter, from, to: i });
+                from = i; size = 0; count = 0;
+            }
+            size += length;
+            count++;
+        }
+        if (count) batches.push({ chapter, from, to: chapter.end });
+    }
+    return batches;
+}
+
+function buildScanPrompt(batch) {
+    const chat = ctx().chat;
+    const budget = charBudget();
+    const { card, persona } = scanCardText();
+    const passages = [];
+    for (let i = batch.from; i < batch.to; i++) {
+        const m = chat[i];
+        if (!m || m.is_system || !String(m.mes ?? '').trim()) continue;
+        passages.push(`#${i} ${m.name}: ${m.mes.trim()}`);
+    }
+    const earlier = batch.from > batch.chapter.index ? messagesText(batch.chapter.index, batch.from) : '';
+    return [
+        `Below are numbered PASSAGES of a story. Find places where a passage contradicts facts established earlier: in the world notes, the character card, the canon of previous chapters, the earlier text of this chapter, or an earlier passage in this same list.
+${checkRules()}
+
+Report each contradiction on its own line in this format:
+#<message number> | <what the passage says> — <what was established earlier and where>
+If there are no contradictions at all, answer with exactly: OK
+Write in the same language as the story. Plain text only: no markdown, no bold or italics. No other text.`,
+        `=== WORLD NOTES ===\n${cutStart(worldNotes(), budget * 0.08) || '(none)'}`,
+        `=== CHARACTER CARD ===\n${cutStart(card, budget * 0.1) || '(none)'}`,
+        ...(persona ? [`=== USER'S PERSONA ===\n${cutStart(persona, budget * 0.04)}`] : []),
+        `=== CANON OF PREVIOUS CHAPTERS ===\n${cutStart(canonBefore(batch.chapter.index + 1), budget * 0.2) || '(none)'}`,
+        ...(earlier ? [`=== EARLIER IN THIS CHAPTER ===\n${cutStart(earlier, budget * 0.12)}`] : []),
+        `=== PASSAGES ===\n${passages.join('\n\n')}`,
+    ].join('\n\n');
+}
+
+function parseScan(raw, batch) {
+    const text = String(raw ?? '').trim();
+    if (!text || /^[\s*_"'`]*OK\b/i.test(text)) return [];
+    const found = [];
+    for (const line of text.split('\n')) {
+        const match = line.match(/^[^\d#]*#\s*(\d+)\s*[|:]\s*(.+?)\s*$/) ?? line.match(/^[-•*\s]*(\d+)\s*\|\s*(.+?)\s*$/);
+        if (!match) continue;
+        const index = Number(match[1]);
+        if (index >= batch.from && index < batch.to && !ctx().chat[index]?.is_system) found.push({ index, issue: match[2] });
+    }
+    return found;
+}
+
+async function scanStory() {
+    if (scan.running) {
+        scan.abort = true;
+        return;
+    }
+    const W = T.studio;
+    const batches = planScan();
+    if (!batches.length) {
+        toastr.info(T.nothingToCheck);
+        return;
+    }
+    const { callGenericPopup, POPUP_TYPE, POPUP_RESULT } = ctx();
+    const ok = await callGenericPopup(W.scanConfirm(batches.length, getSettings().scanScope === 'last'), POPUP_TYPE.CONFIRM);
+    if (ok !== POPUP_RESULT.AFFIRMATIVE && ok !== true) return;
+
+    Object.assign(scan, { running: true, abort: false, part: 0, total: batches.length });
+    const chatId = ctx().getCurrentChatId();
+    const touched = new Set();
+    let issueCount = 0, stopped = false, progressToast = null;
+    renderStudio();
+    renderFloat();
+    try {
+        for (const batch of batches) {
+            if (scan.abort || ctx().getCurrentChatId() !== chatId) { stopped = true; break; }
+            scan.part++;
+            renderStudio();
+            if (progressToast) toastr.clear(progressToast);
+            progressToast = toastr.info(W.scanProgress(scan.part, scan.total), '', { timeOut: 0, extendedTimeOut: 0 });
+
+            const raw = await askModel(CHECK_SYSTEM, buildScanPrompt(batch), Math.max(1200, getSettings().checkLength || 600));
+            if (ctx().getCurrentChatId() !== chatId) { stopped = true; break; }
+            for (const { index, issue } of parseScan(raw, batch)) {
+                const message = ctx().chat[index];
+                const old = message.extra?.dushnila_check;
+                const keep = old?.status === 'issues' && old.mes === message.mes ? old.issues : [];
+                message.extra ??= {};
+                message.extra.dushnila_check = { mes: message.mes, status: 'issues', issues: [...new Set([...keep, issue])] };
+                touched.add(index);
+                issueCount++;
+            }
+            await ctx().saveChat();
+            refresh();
+        }
+    } catch (error) {
+        console.error(LOG, 'scan', error);
+        toastr.error(W.scanFailed(errorText(error)));
+        stopped = true;
+    } finally {
+        if (progressToast) toastr.clear(progressToast);
+        scan.running = false;
+        scan.abort = false;
+        refresh();
+    }
+
+    if (stopped && !issueCount) {
+        toastr.info(W.scanStopped);
+    } else if (issueCount) {
+        toastr.warning(W.scanFound(T.issues(issueCount), touched.size), '', { timeOut: 6000 });
+        if (!floatPanelOpen()) hasNewNotes = true;
+        if (studio().length) selectStudioTab('notes');
+    } else {
+        toastr.success(W.scanClean);
+    }
 }
 
 // ─── Исправление нестыковок ──────────────────────────────────────────────
@@ -1387,7 +1571,7 @@ function renderFloat() {
 
     const notes = collectNotes();
     const count = notes.length;
-    fab.toggleClass('is-busy', busyCheck.size > 0);
+    fab.toggleClass('is-busy', busyCheck.size > 0 || scan.running);
     fab.toggleClass('has-notes', count > 0);
     fab.toggleClass('has-new', hasNewNotes && count > 0);
     fab.find('.dn-fab-badge').text(count).prop('hidden', count === 0);
@@ -1858,6 +2042,7 @@ function studioHtml() {
 
         <div class="dn-studio-actions">
             <div class="dn-button dn-corners dn-needs-check" data-dn-action="check-last" role="button" tabindex="0">${icon('glasses')} ${W.actCheck}</div>
+            <div class="dn-button dn-corners dn-scan-button" data-dn-action="scan" role="button" tabindex="0">${icon('spark')} <span class="dn-scan-label">${W.scanButton}</span></div>
             <div class="dn-button dn-corners" data-dn-action="chapter-last" role="button" tabindex="0">${icon('book')} ${W.actChapter}</div>
             <div class="dn-button dn-corners" data-dn-action="export" role="button" tabindex="0">${icon('download')} ${W.actExport}</div>
         </div>
@@ -1888,6 +2073,13 @@ function studioHtml() {
         </section>
 
         <section class="dn-pane" data-dn-pane="notes">
+            <div class="dn-scan-box">
+                <div class="dn-scan-row">
+                    ${field.select('scanScope', [['all', W.scanAll], ['last', W.scanLast]])}
+                    <div class="dn-button dn-corners dn-scan-button" data-dn-action="scan" role="button" tabindex="0">${icon('spark')} <span class="dn-scan-label">${W.scanButton}</span></div>
+                </div>
+                <div class="dn-hint">${W.scanHint}</div>
+            </div>
             <div class="dn-studio-notes" data-dn-studio="notes"></div>
             <div class="dn-pane-row">
                 <div class="dn-link" data-dn-action="dismiss-all" role="button" tabindex="0">${icon('cross')} ${W.dismissAll}</div>
@@ -2011,6 +2203,8 @@ function renderStudio() {
     part('ms-stats').text(W.msStats(chapters.length, msWords, Math.max(1, Math.round(msWords / (LANG === 'ru' ? 180 : 230)))));
 
     root.find('[data-dn-action="split"]').toggleClass('is-busy', splitting);
+    root.find('.dn-scan-button').toggleClass('is-running', scan.running);
+    root.find('.dn-scan-label').text(scan.running ? W.scanStop(scan.part, scan.total) : W.scanButton);
 
     const world = part('world');
     if (!world.is(':focus')) world.val(worldNotes());
@@ -2078,6 +2272,7 @@ const studioActions = {
     'copy': () => copyManuscript(),
     'build-missing': () => buildMissingCanons(),
     'split': () => suggestChapters(),
+    'scan': () => scanStory(),
     'dismiss-all': () => dismissAllNotes(),
     'fab-reset': () => {
         getSettings().fabPos = null;

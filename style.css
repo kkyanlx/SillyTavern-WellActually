@@ -1551,6 +1551,37 @@ body.dn-lang-en.dn-look-zine .dn-canon::before { content: "per canon: "; }
 }
 
 
+/* проверка всей истории */
+.dn-scan-box {
+    margin-bottom: 0.9em;
+    padding: 0.7em 0.8em 0.5em;
+    background-color: var(--dn-panel);
+}
+.dn-scan-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em 0.8em;
+}
+.dn-scan-row select.text_pole {
+    flex: 1 1 200px;
+    width: auto;
+    margin: 0;
+}
+.dn-scan-row .dn-button {
+    margin-top: 0;
+}
+.dn-scan-box .dn-hint {
+    margin-top: 0.5em;
+}
+.dn-scan-button.is-running {
+    border-color: var(--dn-rose);
+    color: var(--dn-rose);
+}
+.dn-scan-button.is-running .dn-ico {
+    animation: dn-flicker 1.6s ease-in-out infinite;
+}
+
 /* ✦ скрытое напоминание, исправление, главы от ИИ */
 .dn-reminder {
     display: flex;
