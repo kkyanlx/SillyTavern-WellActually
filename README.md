@@ -47,7 +47,7 @@ The model always answers in the language your story is written in.
 1. In SillyTavern open **Extensions** (the cubes icon) → **Install extension**.
 2. Paste this repository's URL:
    ```
-   https://github.com/ewwn1h/SillyTavern-WellActually
+   [https://github.com/kkyanlx/SillyTavern-WellActually.git
    ```
 3. Reload the page. A **Well, Actually** section appears in the extensions menu.
 
