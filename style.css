@@ -1,0 +1,1225 @@
+/* ✦ Душнила — оформление
+   Образы: Shadow Cherry · Petal Zine · Haunted · Holy · как в теме SillyTavern.
+   Цвета и шрифты каждого образа — в его блоке переменных ниже. */
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Spectral:ital,wght@0,400;0,600;1,400&family=Special+Elite&family=PT+Mono&family=Great+Vibes&family=Underdog&family=Brygada+1918:ital,wght@0,400;0,500;1,400&display=swap');
+
+/* сгенерировано: линейные иконки (маски) */
+:root {
+    --dn-ico-book: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 19.5V5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2 1.5 1.5 0 0 0 1.5 1.5H19%22/%3E%3Cpath d=%22M12.5 3v7.2l2-1.6 2 1.6V3%22/%3E%3C/svg%3E");
+    --dn-ico-glasses: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%226.5%22 cy=%2214.5%22 r=%223.6%22/%3E%3Ccircle cx=%2217.5%22 cy=%2214.5%22 r=%223.6%22/%3E%3Cpath d=%22M10.1 14.2c1.2-1 2.6-1 3.8 0%22/%3E%3Cpath d=%22M2.9 14L4.6 8.2M21.1 14l-1.7-5.8%22/%3E%3C/svg%3E");
+    --dn-ico-scroll: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7.5 3.5h11a2 2 0 0 1 0 4h-2.2%22/%3E%3Cpath d=%22M7.5 3.5a2 2 0 0 0-2 2V17%22/%3E%3Cpath d=%22M7.5 3.5a2 2 0 0 1 2 2v13a2.5 2.5 0 0 1-2.5 2.5H6a2.5 2.5 0 0 1 0-5h3%22/%3E%3Cpath d=%22M9.5 20.5h7a2 2 0 0 0 2-2V7.5%22/%3E%3Cpath d=%22M12.4 10.5h3.4M12.4 13.8h3.4%22/%3E%3C/svg%3E");
+    --dn-ico-redo: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M19.4 13.2A7.5 7.5 0 1 1 17.2 6.6%22/%3E%3Cpath d=%22M18.3 3.2v3.9h-3.9%22/%3E%3C/svg%3E");
+    --dn-ico-quill: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M19.8 3.8c-6.9.6-11.6 5.3-12.6 12.2 6.2-.6 11.4-5.3 12.6-12.2z%22/%3E%3Cpath d=%22M4 20.4L13.4 11%22/%3E%3C/svg%3E");
+    --dn-ico-cross: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6.5 6.5l11 11M17.5 6.5l-11 11%22/%3E%3C/svg%3E");
+    --dn-ico-download: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3.8v11.2%22/%3E%3Cpath d=%22M7.6 10.8L12 15.2l4.4-4.4%22/%3E%3Cpath d=%22M4.8 19.6h14.4%22/%3E%3Cpath d=%22M12 19.6v0%22/%3E%3C/svg%3E");
+    --dn-ico-jump: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4.5 12h13%22/%3E%3Cpath d=%22M13 6.8l5.2 5.2-5.2 5.2%22/%3E%3Cpath d=%22M20.2 4.5v15%22/%3E%3C/svg%3E");
+    --dn-ico-spark: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 2.5Q12.9 11.1 21.5 12Q12.9 12.9 12 21.5Q11.1 12.9 2.5 12Q11.1 11.1 12 2.5Z%22 fill=%22%23000%22 stroke=%22none%22/%3E%3C/svg%3E");
+}
+
+/* сгенерировано: текстуры образов */
+:root {
+    --dn-torn-top: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 12' preserveAspectRatio='none'%3E%3Cpath d='M0,12 L0,5.35 L4,2.3 L8,2.96 L12,6.42 L16,7.14 L20,3.91 L24,5.85 L28,6.65 L32,5.48 L36,3.84 L40,1.34 L44,2.37 L48,3.4 L52,1.67 L56,6.07 L60,6.63 L64,3.33 L68,2.34 L72,5.73 L76,3.58 L80,1.4 L84,1.49 L88,5.39 L92,4.97 L96,5.77 L100,2.36 L104,5.48 L108,3.66 L112,1.99 L116,2.8 L120,1.95 L124,4.8 L128,3.81 L132,5.99 L136,7.17 L140,3.9 L144,3.02 L148,5.2 L152,2.49 L156,1.39 L160,1.24 L160,12 Z' fill='%23000'/%3E%3C/svg%3E");
+    --dn-torn-bot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 12' preserveAspectRatio='none'%3E%3Cpath d='M0,0 L0,7.87 L4,7.01 L8,7.78 L12,10.34 L16,9.94 L20,4.94 L24,5.8 L28,5.26 L32,7.42 L36,7.72 L40,5.55 L44,5.41 L48,5.59 L52,9.8 L56,10.79 L60,4.8 L64,10.54 L68,10.66 L72,9.42 L76,10.76 L80,5.37 L84,9.45 L88,10.18 L92,6.29 L96,10.28 L100,9.07 L104,8.25 L108,9.64 L112,5.61 L116,10.23 L120,6.12 L124,8.620000000000001 L128,9.11 L132,6.53 L136,8.93 L140,7.11 L144,8.55 L148,5.95 L152,10.27 L156,10.54 L160,8.29 L160,0 Z' fill='%23000'/%3E%3C/svg%3E");
+    --dn-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.93 0 0 0 0 0.91 0 0 0 0 0.9 0 0 0 0.12 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url%28%23n%29'/%3E%3C/svg%3E");
+    --dn-dotline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 18'%3E%3Cg fill='%23000'%3E%3Ccircle cx='76' cy='9' r='1.5'/%3E%3Ccircle cx='68' cy='9' r='1.2'/%3E%3Ccircle cx='60' cy='9' r='0.96'/%3E%3Ccircle cx='52' cy='9' r='0.77'/%3E%3Ccircle cx='44' cy='9' r='0.61'/%3E%3Ccircle cx='36' cy='9' r='0.49'/%3E%3Ccircle cx='28' cy='9' r='0.39'/%3E%3Ccircle cx='20' cy='9' r='0.31'/%3E%3Ccircle cx='12' cy='9' r='0.25'/%3E%3Ccircle cx='104' cy='9' r='1.5'/%3E%3Ccircle cx='112' cy='9' r='1.2'/%3E%3Ccircle cx='120' cy='9' r='0.96'/%3E%3Ccircle cx='128' cy='9' r='0.77'/%3E%3Ccircle cx='136' cy='9' r='0.61'/%3E%3Ccircle cx='144' cy='9' r='0.49'/%3E%3Ccircle cx='152' cy='9' r='0.39'/%3E%3Ccircle cx='160' cy='9' r='0.31'/%3E%3Ccircle cx='168' cy='9' r='0.25'/%3E%3Cpath d='M90 3Q90.7 8.3 96 9Q90.7 9.7 90 15Q89.3 9.7 84 9Q89.3 8.3 90 3Z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ════════════════════ образы: переменные ════════════════════ */
+
+/* Shadow Cherry — по умолчанию */
+body {
+    --dn-bone:      #e7e3e0;  /* основной текст */
+    --dn-porcelain: #f9dcec;  /* свечение, акцент */
+    --dn-dusty:     #c7b3be;  /* заголовки, линии */
+    --dn-mauve:     #ac9e9b;  /* курсив */
+    --dn-faded:     #9c8a95;  /* второстепенное */
+    --dn-rose:      #d98fa6;  /* нестыковки */
+    --dn-ink:       rgb(22 22 22);
+
+    --dn-title: "Cormorant Garamond", "Times New Roman", serif;  /* названия глав */
+    --dn-title-style: italic;
+    --dn-title-weight: 500;
+    --dn-title-size: 2em;
+    --dn-text:  "Spectral", Georgia, serif;                      /* текст заметок */
+    --dn-meta:  "Special Elite", "PT Mono", monospace;           /* подписи */
+    --dn-meta-case: uppercase;
+    --dn-num:   var(--dn-meta);                                  /* римские цифры */
+    --dn-digits: var(--dn-meta);                                 /* числа */
+    --dn-head:  var(--dn-title);                                 /* заголовки разделов */
+    --dn-head-style: italic;
+
+    --dn-line:  color-mix(in srgb, var(--dn-dusty) 50%, transparent);
+    --dn-glow:  color-mix(in srgb, var(--dn-porcelain) 35%, transparent);
+    --dn-panel: color-mix(in srgb, var(--dn-ink) 55%, transparent);
+}
+
+/* Petal Zine — ксерокс, скотч и пыльная роза */
+body.dn-look-zine {
+    --dn-bone:      #ebe6e2;
+    --dn-porcelain: #e8b4c6;
+    --dn-dusty:     #d9a6b8;
+    --dn-mauve:     #a39b9d;
+    --dn-faded:     #a39b9d;
+    --dn-rose:      #d9a6b8;
+    --dn-ink:       #242122;
+    --dn-paper:     #2c2729;
+    --dn-title: "Great Vibes", cursive;
+    --dn-title-style: normal;
+    --dn-title-weight: 400;
+    --dn-title-size: 2.7em;
+    --dn-text:  "Brygada 1918", Georgia, serif;
+    --dn-meta:  "Underdog", "PT Mono", monospace;
+    --dn-meta-case: lowercase;
+    --dn-head:  var(--dn-meta);
+    --dn-head-style: normal;
+    --dn-glow:  color-mix(in srgb, var(--dn-bone) 22%, transparent);
+}
+
+/* Haunted — чернила, нимбы и свечной дым */
+body.dn-look-haunted {
+    --dn-bone:      #eeecec;
+    --dn-porcelain: #ffffff;
+    --dn-dusty:     #c9bfc4;
+    --dn-mauve:     #a6979f;
+    --dn-faded:     #9c989a;
+    --dn-rose:      #c9bfc4;
+    --dn-ink:       #111011;
+    --dn-glow:      color-mix(in srgb, #ffffff 20%, transparent);
+}
+
+/* Holy — жемчуг, сирень и серебряная дымка */
+body.dn-look-holy {
+    --dn-bone:      #3d3545;
+    --dn-porcelain: #9c86a8;
+    --dn-dusty:     #7d6a8a;
+    --dn-mauve:     #918a9e;
+    --dn-faded:     #918a9e;
+    --dn-rose:      #9c86a8;
+    --dn-ink:       #fdfcff;
+    --dn-glow:      color-mix(in srgb, #c7b4dc 55%, transparent);
+}
+
+/* общее у Haunted и Holy: готические шрифты */
+body:is(.dn-look-haunted, .dn-look-holy) {
+    --dn-title: "Cormorant Garamond", Georgia, serif;
+    --dn-title-size: 2.15em;
+    --dn-text:  "Cormorant Garamond", Georgia, serif;
+    --dn-meta:  "Cormorant Garamond", Georgia, serif;
+    --dn-num:   "Cormorant Garamond", Georgia, serif;
+    --dn-digits: "Cormorant Garamond", Georgia, serif;
+}
+
+/* как в теме SillyTavern */
+body.dn-look-native {
+    --dn-bone:      var(--SmartThemeBodyColor);
+    --dn-porcelain: var(--SmartThemeQuoteColor);
+    --dn-dusty:     var(--SmartThemeQuoteColor);
+    --dn-mauve:     var(--SmartThemeEmColor);
+    --dn-faded:     var(--SmartThemeEmColor);
+    --dn-rose:      var(--SmartThemeQuoteColor);
+    --dn-ink:       var(--SmartThemeBlurTintColor);
+    --dn-title: var(--mainFontFamily);
+    --dn-text:  var(--mainFontFamily);
+    --dn-meta:  var(--monoFontFamily);
+}
+
+
+/* ════════════════════ общие детали ════════════════════ */
+
+/* Уголки-скобки: восемь тонких штрихов по углам блока */
+.dn-corners {
+    --dn-corner: linear-gradient(var(--dn-line), var(--dn-line));
+    background-image:
+        var(--dn-corner), var(--dn-corner), var(--dn-corner), var(--dn-corner),
+        var(--dn-corner), var(--dn-corner), var(--dn-corner), var(--dn-corner);
+    background-size:
+        10px 1px, 1px 10px, 10px 1px, 1px 10px,
+        10px 1px, 1px 10px, 10px 1px, 1px 10px;
+    background-position:
+        top left, top left, top right, top right,
+        bottom left, bottom left, bottom right, bottom right;
+    background-repeat: no-repeat;
+}
+
+/* иконки — маски, цвет берут из color */
+.dn-ico {
+    display: inline-block;
+    flex: none;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.12em;
+    background-color: currentColor;
+    -webkit-mask: var(--dn-i) center / contain no-repeat;
+    mask: var(--dn-i) center / contain no-repeat;
+}
+.dn-ico-book     { --dn-i: var(--dn-ico-book); }
+.dn-ico-glasses  { --dn-i: var(--dn-ico-glasses); }
+.dn-ico-scroll   { --dn-i: var(--dn-ico-scroll); }
+.dn-ico-redo     { --dn-i: var(--dn-ico-redo); }
+.dn-ico-quill    { --dn-i: var(--dn-ico-quill); }
+.dn-ico-cross    { --dn-i: var(--dn-ico-cross); }
+.dn-ico-download { --dn-i: var(--dn-ico-download); }
+.dn-ico-spark    { --dn-i: var(--dn-ico-spark); }
+.dn-ico-jump     { --dn-i: var(--dn-ico-jump); }
+
+/* кнопки в меню сообщения */
+.mes_button.dushnila-mark::before,
+.mes_button.dushnila-check-btn::before {
+    content: "";
+    display: inline-block;
+    vertical-align: -0.12em;
+    background-color: currentColor;
+    -webkit-mask: var(--dn-i) center / contain no-repeat;
+    mask: var(--dn-i) center / contain no-repeat;
+}
+.mes_button.dushnila-mark      { --dn-i: var(--dn-ico-book); }
+.mes_button.dushnila-check-btn { --dn-i: var(--dn-ico-glasses); }
+.mes_button.dushnila-mark::before      { width: 1.15em; height: 1.15em; }
+.mes_button.dushnila-check-btn::before { width: 1.3em; height: 1.3em; }
+body.dushnila-check-off .dushnila-check-btn { display: none !important; }
+
+/* маленькие кнопки-иконки внутри наших блоков */
+.dn-act {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.6em;
+    height: 1.6em;
+    font-size: 0.85rem;
+    color: var(--dn-faded);
+    cursor: pointer;
+    transition: color .2s ease, filter .2s ease;
+}
+.dn-act:hover,
+.dn-act:focus-visible {
+    color: var(--dn-porcelain);
+    filter: drop-shadow(0 0 5px var(--dn-glow));
+}
+
+
+/* ✦ разделитель главы */
+.dushnila-divider {
+    position: relative;
+    margin: 2.4em 0 1.2em;
+    padding: 0 2.5em;
+    text-align: center;
+}
+.dn-div-ornament {
+    display: flex;
+    align-items: center;
+    gap: 0.9em;
+}
+.dn-div-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--dn-line));
+}
+.dn-div-line:last-child {
+    background: linear-gradient(90deg, var(--dn-line), transparent);
+}
+.dn-div-number {
+    font-family: var(--dn-meta);
+    font-size: 0.72rem;
+    letter-spacing: 0.32em;
+    text-transform: var(--dn-meta-case);
+    color: var(--dn-faded);
+    white-space: nowrap;
+}
+.dn-div-roman {
+    font-family: var(--dn-num);
+}
+.dn-div-number::before,
+.dn-div-number::after {
+    content: "✧";
+    margin: 0 0.6em;
+    letter-spacing: 0;
+    color: var(--dn-dusty);
+}
+.dn-div-plate {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+}
+.dn-div-deco {
+    display: none;
+}
+.dn-div-title {
+    margin-top: 0.15em;
+    font-family: var(--dn-title);
+    font-style: var(--dn-title-style);
+    font-weight: var(--dn-title-weight);
+    font-size: var(--dn-title-size);
+    line-height: 1.15;
+    letter-spacing: 0.02em;
+    color: var(--dn-dusty);
+    text-shadow: 0 0 18px var(--dn-glow);
+    overflow-wrap: anywhere;
+}
+.dn-div-star {
+    margin-top: 0.2em;
+    font-size: 9px;
+    line-height: 1;
+    color: var(--dn-dusty);
+    text-shadow: 0 0 6px var(--dn-glow);
+}
+.dushnila-divider-actions {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(-50%);
+    opacity: 0;
+    transition: opacity .25s ease;
+}
+.dushnila-divider:hover .dushnila-divider-actions,
+.dushnila-divider:focus-within .dushnila-divider-actions {
+    opacity: 1;
+}
+
+/* подсветка сообщения после перехода из оглавления */
+.mes.dushnila-flash {
+    animation: dn-flash 1.6s ease-out;
+}
+@keyframes dn-flash {
+    0%   { box-shadow: inset 0 0 0 1px var(--dn-dusty), 0 0 30px -8px var(--dn-glow); }
+    100% { box-shadow: inset 0 0 0 1px transparent, 0 0 30px -8px transparent; }
+}
+
+
+/* ✦ заметка Душнилы под сообщением */
+.dushnila-check {
+    position: relative;
+    margin-top: 0.8em;
+    font-family: var(--dn-text);
+}
+.last_mes .dushnila-check {
+    margin-right: 2.5em; /* справа внизу живёт стрелка свайпа */
+}
+.dn-check-deco {
+    display: none;
+}
+
+:is(.dushnila-pending, .dushnila-ok) .dn-check-body {
+    display: flex;
+    align-items: center;
+    gap: 0.55em;
+    font-family: var(--dn-meta);
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    color: var(--dn-faded);
+}
+.dn-look-zine :is(.dushnila-pending, .dushnila-ok) .dn-check-body {
+    font-size: 0.85rem;
+    text-transform: lowercase;
+}
+.dushnila-pending .dn-ico {
+    color: var(--dn-porcelain);
+    animation: dn-flicker 1.6s ease-in-out infinite;
+}
+.dushnila-ok .dn-ico-glasses {
+    font-size: 1.15em;
+    color: var(--dn-dusty);
+}
+.dushnila-ok .dn-check-actions {
+    opacity: 0;
+    transition: opacity .25s ease;
+}
+.dushnila-ok:hover .dn-check-actions,
+.dushnila-ok:focus-within .dn-check-actions {
+    opacity: 1;
+}
+@keyframes dn-flicker {
+    0%, 100% { opacity: 1;   filter: drop-shadow(0 0 4px var(--dn-porcelain)); }
+    40%      { opacity: .5;  filter: drop-shadow(0 0 1px var(--dn-glow)); }
+    70%      { opacity: .85; filter: drop-shadow(0 0 6px var(--dn-porcelain)); }
+}
+
+.dushnila-issues .dn-check-body {
+    position: relative;
+    padding: 0.8em 1em 0.9em 1.1em;
+    border: 1px dashed color-mix(in srgb, var(--dn-rose) 45%, transparent);
+    background-color: color-mix(in srgb, var(--dn-ink) 45%, transparent);
+    box-shadow: 0 0 28px -14px var(--dn-glow);
+}
+.dushnila-issues .dn-check-body::before {
+    /* тонкая черта слева — как пометка редактора на полях */
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: 14%;
+    bottom: 14%;
+    width: 2px;
+    background: linear-gradient(transparent, var(--dn-rose), transparent);
+    opacity: .8;
+}
+.dn-check-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+}
+.dn-check-head .dn-ico-glasses {
+    font-size: 1.3em;
+    color: var(--dn-porcelain);
+    filter: drop-shadow(0 0 5px var(--dn-glow));
+}
+.dn-check-title {
+    font-family: var(--dn-head);
+    font-style: var(--dn-head-style);
+    font-weight: 600;
+    font-size: 1.2em;
+    letter-spacing: 0.02em;
+    color: var(--dn-dusty);
+}
+.dn-check-count {
+    font-family: var(--dn-meta);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: var(--dn-faded);
+}
+.dn-check-actions {
+    display: inline-flex;
+    margin-left: auto;
+}
+.dn-issues {
+    margin: 0.55em 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: dn-issue;
+}
+.dn-issues li {
+    position: relative;
+    padding-left: 1.3em;
+    font-size: 0.93em;
+    line-height: 1.5;
+    color: var(--dn-bone);
+    counter-increment: dn-issue;
+}
+.dn-issues li + li {
+    margin-top: 0.45em;
+}
+.dn-issues li::before {
+    /* ромбик вместо точки */
+    content: "";
+    position: absolute;
+    left: 0.15em;
+    top: 0.62em;
+    width: 0.4em;
+    height: 0.4em;
+    transform: rotate(45deg);
+    background: var(--dn-rose);
+    box-shadow: 0 0 6px var(--dn-glow);
+}
+.dn-canon {
+    display: block;
+    font-style: italic;
+    font-size: 0.94em;
+    color: var(--dn-mauve);
+}
+.dn-canon::before {
+    content: "по канону · ";
+    font-family: var(--dn-meta);
+    font-style: normal;
+    font-size: 0.78em;
+    letter-spacing: 0.06em;
+    color: var(--dn-faded);
+}
+/* язык интерфейса SillyTavern — английский */
+body.dn-lang-en .dn-canon::before { content: "per canon · "; }
+
+
+/* ✦ панель в меню расширений */
+.dushnila-settings .dn-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    font-family: var(--dn-head);
+    font-style: var(--dn-head-style);
+    font-weight: 600;
+    font-size: 1.15em;
+    letter-spacing: 0.03em;
+}
+.dushnila-settings .dn-title .dn-ico {
+    font-size: 1.15em;
+    color: var(--dn-dusty);
+}
+.dushnila-settings .inline-drawer-content {
+    padding-top: 0.3em;
+}
+.dn-section {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    margin: 1em 0 0.5em;
+    font-family: var(--dn-head);
+    font-style: var(--dn-head-style);
+    font-weight: 600;
+    font-size: 1.1em;
+    letter-spacing: 0.03em;
+    color: var(--dn-dusty);
+}
+.dn-section::before {
+    content: "✦";
+    font-style: normal;
+    font-size: 0.55em;
+    color: var(--dn-faded);
+}
+.dn-section::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--dn-line), transparent);
+}
+
+/* оглавление */
+.dn-toc {
+    padding: 0.7em 0.8em;
+    background-color: var(--dn-panel);
+}
+.dushnila-chapter {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5em;
+    padding: 0.25em 0;
+}
+.dn-toc-num {
+    min-width: 1.5em;
+    font-family: var(--dn-num);
+    font-style: italic;
+    font-weight: 600;
+    color: var(--dn-faded);
+}
+body:not(.dn-look-zine, .dn-look-haunted, .dn-look-holy) .dn-toc-num {
+    font-family: var(--dn-title);
+}
+.dushnila-chapter-jump {
+    overflow: hidden;
+    max-width: 60%;
+    font-family: var(--dn-text);
+    color: var(--dn-bone);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color .2s ease, text-shadow .2s ease;
+}
+.dushnila-chapter-jump:hover,
+.dushnila-chapter-jump:focus-visible {
+    color: var(--dn-porcelain);
+    text-shadow: 0 0 10px var(--dn-glow);
+}
+.dn-toc-leader {
+    flex: 1;
+    min-width: 1em;
+    border-bottom: 1px dotted var(--dn-line);
+    transform: translateY(-0.25em);
+}
+.dn-toc-words {
+    font-family: var(--dn-digits);
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    color: var(--dn-faded);
+}
+.dushnila-chapter-actions {
+    display: inline-flex;
+    align-self: center;
+}
+.dushnila-chapter-actions .dn-has-canon {
+    color: var(--dn-dusty);
+}
+.dushnila-chapter-actions .dn-busy {
+    color: var(--dn-porcelain);
+    animation: dn-flicker 1.6s ease-in-out infinite;
+    cursor: default;
+}
+.dn-toc-total {
+    margin-top: 0.5em;
+    padding-top: 0.45em;
+    border-top: 1px solid color-mix(in srgb, var(--dn-dusty) 18%, transparent);
+    text-align: right;
+    font-family: var(--dn-meta);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: var(--dn-faded);
+}
+.dn-empty {
+    font-family: var(--dn-text);
+    font-style: italic;
+    font-size: 0.92em;
+    line-height: 1.5;
+    color: var(--dn-mauve);
+}
+.dn-empty .dn-ico {
+    color: var(--dn-dusty);
+}
+.dn-hint {
+    margin: 0.2em 0 0.4em;
+    font-family: var(--dn-text);
+    font-style: italic;
+    font-size: 0.85em;
+    color: var(--dn-faded);
+}
+.dn-hint:empty {
+    display: none;
+}
+.dushnila-settings .checkbox_label {
+    margin: 0.35em 0;
+}
+.dushnila-settings select.text_pole {
+    margin: 0.3em 0;
+}
+.dn-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55em;
+    margin-top: 0.7em;
+    padding: 0.55em 1.1em;
+    border: 1px solid color-mix(in srgb, var(--dn-dusty) 30%, transparent);
+    background-color: var(--dn-panel);
+    font-family: var(--dn-head);
+    font-style: var(--dn-head-style);
+    font-weight: 600;
+    font-size: 1.05em;
+    letter-spacing: 0.03em;
+    color: var(--dn-dusty);
+    cursor: pointer;
+    transition: border-color .25s ease, box-shadow .25s ease, color .25s ease;
+}
+.dn-button:hover,
+.dn-button:focus-visible {
+    border-color: var(--dn-dusty);
+    color: var(--dn-porcelain);
+    box-shadow: 0 0 16px -4px var(--dn-glow);
+}
+
+
+/* ✦ редактор канона */
+.dushnila-editor {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}
+.dn-editor-kicker {
+    font-family: var(--dn-meta);
+    font-size: 0.72rem;
+    letter-spacing: 0.32em;
+    text-transform: var(--dn-meta-case);
+    color: var(--dn-faded);
+    text-align: center;
+}
+.dn-editor-title {
+    margin: 0.1em 0 0.3em;
+    font-family: var(--dn-title);
+    font-style: var(--dn-title-style);
+    font-weight: var(--dn-title-weight);
+    font-size: var(--dn-title-size);
+    color: var(--dn-dusty);
+    text-align: center;
+    text-shadow: 0 0 18px var(--dn-glow);
+}
+.dushnila-editor .dn-div-star {
+    text-align: center;
+    margin-bottom: 0.4em;
+}
+.dn-field-label {
+    display: block;
+    margin-top: 0.6em;
+    font-family: var(--dn-meta);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: var(--dn-meta-case);
+    color: var(--dn-faded);
+}
+.dushnila-editor textarea.text_pole {
+    padding: 0.7em 0.8em;
+    border: 1px solid color-mix(in srgb, var(--dn-dusty) 22%, transparent);
+    border-radius: 0;
+    background-color: var(--dn-panel);
+    font-family: var(--dn-text);
+    font-size: 0.95em;
+    line-height: 1.55;
+    color: var(--dn-bone);
+}
+.dushnila-editor textarea.text_pole:focus {
+    border-color: var(--dn-dusty);
+    box-shadow: 0 0 14px -6px var(--dn-glow);
+    outline: none;
+}
+
+
+/* ════════════════════ Petal Zine ════════════════════ */
+
+/* бумага: зерно ксерокса, точки тонера, рваные края сверху и снизу */
+.dn-look-zine :is(.dn-div-title, .dushnila-issues .dn-check-body, .dn-toc, .dn-float-body) {
+    background-color: var(--dn-paper);
+    background-image:
+        var(--dn-noise),
+        radial-gradient(rgba(255, 255, 255, 0.05) 0.8px, transparent 1.2px),
+        repeating-linear-gradient(180deg, transparent 0 3px, rgba(255, 255, 255, 0.018) 3px 4px);
+    background-size: 200px 200px, 4px 4px, auto;
+    background-position: 0 0;
+    background-repeat: repeat;
+    -webkit-mask:
+        var(--dn-torn-top) 0 0 / 160px 10px repeat-x,
+        linear-gradient(#000, #000) 0 9px / 100% calc(100% - 18px) no-repeat,
+        var(--dn-torn-bot) 0 100% / 160px 10px repeat-x;
+    mask:
+        var(--dn-torn-top) 0 0 / 160px 10px repeat-x,
+        linear-gradient(#000, #000) 0 9px / 100% calc(100% - 18px) no-repeat,
+        var(--dn-torn-bot) 0 100% / 160px 10px repeat-x;
+}
+/* кусочек скотча */
+.dn-look-zine :is(.dn-div-deco, .dn-check-deco) {
+    display: block;
+    position: absolute;
+    z-index: 2;
+    width: 64px;
+    height: 19px;
+    background: var(--dn-noise) 0 0 / 80px 80px, rgba(232, 226, 222, 0.4);
+    clip-path: polygon(0 12%, 6% 0, 12% 14%, 19% 2%, 25% 10%, 100% 0, 94% 100%, 88% 86%, 81% 100%, 75% 90%, 0 100%, 5% 55%);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+}
+
+.dn-look-zine .dushnila-divider {
+    margin-top: 2em;
+}
+.dn-look-zine .dn-div-line,
+.dn-look-zine .dn-div-line:last-child {
+    /* линия отреза */
+    background: repeating-linear-gradient(90deg, var(--dn-line) 0 6px, transparent 6px 11px);
+}
+.dn-look-zine .dn-div-number {
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    color: var(--dn-bone);
+}
+.dn-look-zine .dn-div-number::before {
+    content: "✂";
+    margin: 0 0.5em 0 0;
+    color: var(--dn-dusty);
+}
+.dn-look-zine .dn-div-number::after {
+    content: none;
+}
+.dn-look-zine .dn-div-roman::before { content: "⁽"; color: var(--dn-dusty); }
+.dn-look-zine .dn-div-roman::after  { content: "⁾"; color: var(--dn-dusty); }
+.dn-look-zine .dn-div-plate {
+    margin-top: 0.7em;
+    transform: rotate(-1.5deg);
+}
+.dn-look-zine .dn-div-title {
+    margin: 0;
+    padding: 0.32em 1.1em 0.42em;
+    color: var(--dn-bone);
+    text-shadow: 0 0 6px var(--dn-glow), 0 2px 2px rgba(0, 0, 0, 0.8);
+}
+.dn-look-zine .dn-div-deco {
+    top: -7px;
+    left: -14px;
+    transform: rotate(-14deg);
+}
+.dn-look-zine .dn-div-star {
+    margin-top: 0.35em;
+    font-size: 0;
+}
+.dn-look-zine .dn-div-star::before {
+    content: "♡";
+    font-family: var(--dn-title);
+    font-size: 18px;
+    color: var(--dn-dusty);
+}
+
+/* заметка — обрывок ксерокса на скотче */
+.dn-look-zine .dushnila-issues {
+    margin-top: 1.3em;
+    transform: rotate(-0.5deg);
+}
+.dn-look-zine .dushnila-issues .dn-check-body {
+    padding: 1.3em 1.2em 1.4em;
+    border: none;
+    box-shadow: none;
+}
+.dn-look-zine .dushnila-issues .dn-check-body::before {
+    content: none;
+}
+.dn-look-zine .dn-check-deco {
+    top: -8px;
+    left: 50%;
+    width: 72px;
+    transform: translateX(-50%) rotate(-4deg);
+}
+.dn-look-zine .dn-check-title {
+    font-weight: 400;
+    font-size: 1.15em;
+    text-transform: lowercase;
+}
+.dn-look-zine .dn-check-head .dn-ico-glasses {
+    color: var(--dn-dusty);
+    filter: none;
+}
+/* сноски ⁽¹⁾ ⁽²⁾ вместо ромбиков */
+@counter-style dn-superscript {
+    system: numeric;
+    symbols: "⁰" "¹" "²" "³" "⁴" "⁵" "⁶" "⁷" "⁸" "⁹";
+}
+.dn-look-zine .dn-issues li {
+    padding-left: 1.6em;
+}
+.dn-look-zine .dn-issues li::before {
+    content: "⁽" counter(dn-issue, dn-superscript) "⁾";
+    top: 0;
+    left: 0;
+    width: auto;
+    height: auto;
+    transform: none;
+    background: none;
+    box-shadow: none;
+    font-family: var(--dn-meta);
+    color: var(--dn-dusty);
+}
+.dn-look-zine .dn-canon {
+    color: var(--dn-mauve);
+}
+.dn-look-zine .dn-canon::before {
+    content: "по канону: ";
+    font-size: 0.85em;
+}
+body.dn-lang-en.dn-look-zine .dn-canon::before { content: "per canon: "; }
+
+/* панель */
+.dn-look-zine .dn-section {
+    font-weight: 400;
+    text-transform: lowercase;
+    letter-spacing: 0.06em;
+}
+.dn-look-zine .dn-section::before {
+    content: "✂";
+    font-size: 0.8em;
+}
+.dn-look-zine .dn-section::after {
+    background: repeating-linear-gradient(90deg, var(--dn-line) 0 6px, transparent 6px 11px);
+}
+.dn-look-zine .dn-toc {
+    padding: 1.1em 0.9em;
+}
+.dn-look-zine .dn-toc-num {
+    font-style: normal;
+    font-weight: 400;
+    text-transform: lowercase;
+    color: var(--dn-dusty);
+}
+.dn-look-zine .dn-toc-leader {
+    border-bottom-style: dashed;
+}
+.dn-look-zine .dn-button {
+    border-style: dashed;
+    border-radius: 2px;
+    background: #0f0e0e;
+    font-weight: 400;
+    text-transform: lowercase;
+}
+.dn-look-zine .dn-editor-title {
+    text-shadow: 0 0 6px var(--dn-glow), 0 2px 2px rgba(0, 0, 0, 0.8);
+    color: var(--dn-bone);
+}
+
+
+/* ════════════════════ Haunted и Holy ════════════════════ */
+
+/* подписи — капителью с разрядкой */
+:is(.dn-look-haunted, .dn-look-holy) :is(.dn-div-number, .dn-editor-kicker, .dn-field-label, .dn-check-count, .dn-toc-total),
+:is(.dn-look-haunted, .dn-look-holy) .dn-canon::before {
+    font-variant: small-caps;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-div-number {
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.4em;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-div-roman {
+    font-variant: normal;
+    letter-spacing: 0.15em;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-div-number::before,
+:is(.dn-look-haunted, .dn-look-holy) .dn-div-number::after {
+    content: "✦";
+    font-size: 0.7em;
+}
+
+/* нимб над названием главы */
+:is(.dn-look-haunted, .dn-look-holy) .dn-div-plate {
+    display: block;
+    margin-top: 0.6em;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-div-deco {
+    display: block;
+    width: 3.4em;
+    height: 0.8em;
+    margin: 0 auto -0.25em;
+    border: 1px solid var(--dn-line);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--dn-glow), inset 0 0 6px var(--dn-glow);
+}
+/* под названием — точки, тающие к краям */
+:is(.dn-look-haunted, .dn-look-holy) .dn-div-star {
+    width: 180px;
+    height: 18px;
+    margin: 0.35em auto 0;
+    font-size: 0;
+    background-color: var(--dn-faded);
+    -webkit-mask: var(--dn-dotline) center / 180px 18px no-repeat;
+    mask: var(--dn-dotline) center / 180px 18px no-repeat;
+}
+
+/* заметка — карточка со стрельчатым верхом и нимбом */
+:is(.dn-look-haunted, .dn-look-holy) .dushnila-issues {
+    margin-top: 1.5em;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dushnila-issues .dn-check-body {
+    padding: 1.5em 1.3em 1.1em;
+    border: 1px solid var(--dn-line);
+    border-radius: 50% 50% 4px 4px / 34px 34px 4px 4px;
+    background-color: color-mix(in srgb, var(--dn-ink) 60%, transparent);
+    background-image: none;
+    box-shadow: 0 0 30px -16px var(--dn-glow);
+}
+:is(.dn-look-haunted, .dn-look-holy) .dushnila-issues .dn-check-body::before {
+    content: none;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-check-deco {
+    display: block;
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    width: 46px;
+    height: 10px;
+    transform: translateX(-50%);
+    border: 1px solid var(--dn-line);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--dn-glow);
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-check-head {
+    justify-content: center;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dushnila-issues .dn-check-actions {
+    position: absolute;
+    top: 0.9em;
+    right: 0.7em;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-check-title {
+    font-weight: 500;
+    font-size: 1.35em;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-check-head .dn-ico-glasses {
+    color: var(--dn-dusty);
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-issues {
+    margin-top: 0.8em;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-issues li {
+    font-size: 1em;
+}
+/* звёздочка вместо ромбика */
+:is(.dn-look-haunted, .dn-look-holy) .dn-issues li::before {
+    top: 0.42em;
+    width: 0.62em;
+    height: 0.62em;
+    transform: none;
+    background: var(--dn-dusty);
+    box-shadow: none;
+    -webkit-mask: var(--dn-ico-spark) center / contain no-repeat;
+    mask: var(--dn-ico-spark) center / contain no-repeat;
+}
+
+/* панель */
+:is(.dn-look-haunted, .dn-look-holy) .dn-toc-num {
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-toc-words {
+    font-size: 0.85rem;
+    font-style: italic;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-button {
+    border-radius: 1.4em 1.4em 3px 3px;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-toc {
+    border-radius: 2.2em 2.2em 3px 3px / 1.4em 1.4em 3px 3px;
+    border: 1px solid color-mix(in srgb, var(--dn-dusty) 22%, transparent);
+    background-image: none;
+}
+
+/* Holy светлая: свечение мягче, текст без ореола */
+.dn-look-holy :is(.dn-div-title, .dn-editor-title) {
+    text-shadow: 0 0 14px var(--dn-glow);
+}
+
+
+/* ════════════════════ летающая иконка ════════════════════ */
+
+.dn-fab {
+    position: fixed;
+    z-index: 2900; /* над чатом, но под меню и попапами SillyTavern */
+    left: calc(100vw - 80px);
+    top: calc(100vh - 200px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background-color: color-mix(in srgb, var(--dn-ink) 88%, transparent);
+    /* двойное колечко, как у аватарок в Shadow Cherry */
+    box-shadow:
+        0 0 0 1px var(--dn-dusty),
+        0 0 0 3px color-mix(in srgb, var(--dn-ink) 90%, transparent),
+        0 0 0 4px color-mix(in srgb, var(--dn-dusty) 25%, transparent),
+        0 6px 18px rgba(0, 0, 0, 0.45);
+    color: var(--dn-dusty);
+    font-size: 22px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: box-shadow .25s ease, color .25s ease, transform .15s ease;
+}
+.dn-fab[hidden] {
+    display: none;
+}
+.dn-fab:hover,
+.dn-fab:focus-visible,
+.dn-fab[aria-expanded="true"] {
+    color: var(--dn-porcelain);
+    box-shadow:
+        0 0 0 1px var(--dn-porcelain),
+        0 0 0 3px color-mix(in srgb, var(--dn-ink) 90%, transparent),
+        0 0 0 4px var(--dn-line),
+        0 0 18px var(--dn-glow),
+        0 6px 18px rgba(0, 0, 0, 0.45);
+    outline: none;
+}
+.dn-fab.is-dragging {
+    cursor: grabbing;
+    transform: scale(1.08);
+}
+.dn-fab .dn-ico {
+    width: 1.15em;
+    height: 1.15em;
+    pointer-events: none;
+}
+.dn-fab.is-busy .dn-ico {
+    animation: dn-flicker 1.6s ease-in-out infinite;
+}
+.dn-fab.has-new {
+    animation: dn-pulse 2.2s ease-in-out infinite;
+}
+@keyframes dn-pulse {
+    0%, 100% { filter: drop-shadow(0 0 0 transparent); }
+    50%      { filter: drop-shadow(0 0 10px var(--dn-rose)); }
+}
+.dn-fab-badge {
+    position: absolute;
+    top: -5px;
+    right: -6px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    background: var(--dn-rose);
+    color: var(--dn-ink);
+    font-family: var(--dn-digits);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 19px;
+    text-align: center;
+    pointer-events: none;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-fab-badge {
+    font-size: 13px;
+    font-variant-numeric: lining-nums;
+}
+.dn-fab-badge[hidden] {
+    display: none;
+}
+.dn-fab-deco {
+    display: none;
+}
+
+/* окошко с заметками */
+.dn-float-panel {
+    position: fixed;
+    z-index: 2901;
+    width: min(360px, calc(100vw - 16px));
+    font-family: var(--dn-text);
+}
+.dn-float-panel[hidden] {
+    display: none;
+}
+.dn-float-body {
+    position: relative;
+    max-height: min(60vh, 520px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.9em 1em 1em;
+    border: 1px solid color-mix(in srgb, var(--dn-dusty) 30%, transparent);
+    background-color: var(--dn-ink);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 0 36px -12px var(--dn-glow), 0 12px 30px rgba(0, 0, 0, 0.55);
+    color: var(--dn-bone);
+}
+.dn-float-body .dn-empty,
+.dn-float-busy {
+    margin-top: 0.6em;
+}
+.dn-float-busy {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    font-family: var(--dn-meta);
+    font-size: 0.8rem;
+    color: var(--dn-faded);
+}
+.dn-float-busy .dn-ico {
+    color: var(--dn-porcelain);
+    animation: dn-flicker 1.6s ease-in-out infinite;
+}
+.dn-float-entry {
+    margin-top: 0.8em;
+    padding-top: 0.7em;
+    border-top: 1px solid color-mix(in srgb, var(--dn-dusty) 16%, transparent);
+}
+.dn-float-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+}
+.dn-float-where {
+    font-family: var(--dn-meta);
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    color: var(--dn-faded);
+}
+.dn-float-entry .dn-issues {
+    margin-top: 0.35em;
+}
+
+/* Petal Zine: иконка — квадратик бумаги на скотче, окошко — обрывок ксерокса */
+.dn-look-zine .dn-fab {
+    border-radius: 2px;
+    background: var(--dn-noise) 0 0 / 120px 120px, linear-gradient(170deg, #d6d0cc, #b9b2ae);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.7);
+    color: #3a3236;
+    transform: rotate(-4deg);
+}
+.dn-look-zine .dn-fab:hover,
+.dn-look-zine .dn-fab:focus-visible,
+.dn-look-zine .dn-fab[aria-expanded="true"] {
+    color: #8a4b62;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.8);
+}
+.dn-look-zine .dn-fab.is-dragging {
+    transform: rotate(-4deg) scale(1.08);
+}
+.dn-look-zine .dn-fab-deco {
+    display: block;
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    width: 34px;
+    height: 13px;
+    transform: translateX(-50%) rotate(6deg);
+    background: var(--dn-noise) 0 0 / 80px 80px, rgba(232, 226, 222, 0.5);
+    clip-path: polygon(0 12%, 8% 0, 16% 14%, 24% 2%, 100% 0, 92% 100%, 84% 86%, 76% 100%, 0 100%, 6% 55%);
+    pointer-events: none;
+}
+.dn-look-zine .dn-fab-badge {
+    border-radius: 2px;
+    background: #4b2f3a;
+    color: var(--dn-bone);
+    transform: rotate(4deg);
+}
+.dn-look-zine .dn-float-body {
+    padding: 1.3em 1.1em 1.4em;
+    border: none;
+    box-shadow: none;
+}
+.dn-look-zine .dn-float-panel {
+    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.7));
+}
+.dn-look-zine .dn-float-panel .dn-check-deco {
+    top: -8px;
+    left: 50%;
+    width: 72px;
+    transform: translateX(-50%) rotate(-4deg);
+}
+.dn-look-zine .dn-float-entry {
+    border-top: 1px dashed color-mix(in srgb, var(--dn-bone) 25%, transparent);
+}
+
+/* Haunted и Holy: иконка с нимбом, окошко со стрельчатым верхом */
+:is(.dn-look-haunted, .dn-look-holy) .dn-fab {
+    box-shadow:
+        0 0 0 1px var(--dn-line),
+        0 0 16px -2px var(--dn-glow),
+        0 6px 18px rgba(0, 0, 0, 0.35);
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-fab-deco {
+    display: block;
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    width: 30px;
+    height: 7px;
+    transform: translateX(-50%);
+    border: 1px solid var(--dn-line);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--dn-glow);
+    pointer-events: none;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-float-body {
+    padding-top: 1.5em;
+    border-color: var(--dn-line);
+    border-radius: 50% 50% 4px 4px / 34px 34px 4px 4px;
+    background-image: none;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-float-panel .dn-check-deco {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    top: -13px;
+    left: 50%;
+    width: 46px;
+    height: 10px;
+    transform: translateX(-50%);
+    border: 1px solid var(--dn-line);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--dn-glow);
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-float-body > .dn-check-head {
+    justify-content: center;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-float-body > .dn-check-head .dn-check-actions {
+    position: absolute;
+    top: 0.9em;
+    right: 0.7em;
+}
+:is(.dn-look-haunted, .dn-look-holy) .dn-float-where {
+    font-variant: small-caps;
+    font-size: 0.9rem;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+    .dushnila-pending .dn-ico,
+    .dushnila-chapter-actions .dn-busy,
+    .dn-fab.is-busy .dn-ico,
+    .dn-fab.has-new,
+    .dn-float-busy .dn-ico,
+    .mes.dushnila-flash { animation: none; }
+}
