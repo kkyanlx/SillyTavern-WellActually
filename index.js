@@ -1,57 +1,41 @@
-// Well, Actually (по-русски — Душнила): главы, рукопись и проверка истории
-// на нестыковки для SillyTavern.
-//
-// Язык интерфейса берётся из настроек SillyTavern (User Settings → UI Language):
-// русский — для любого ru-*, для всех остальных языков — английский.
-//
-// Как это устроено:
-//   1. Главы: вы размечаете историю, метка главы хранится в первом сообщении главы.
-//   2. Канон главы: модель пишет краткое содержание и список фактов главы.
-//   3. Проверка: новое сообщение сверяется с каноном прошлых глав, свежим текстом
-//      и карточкой персонажа; найденные нестыковки показываются под сообщением.
-
 const MODULE = 'dushnila';
+const VERSION = '0.11.0';
 
 const defaultSettings = {
-    look: 'auto',             // 'auto' | 'cherry' | 'zine' | 'haunted' | 'holy' | 'native'
-    checkMode: 'manual',      // 'off' | 'manual' (по кнопке) | 'auto' (после каждого ответа)
-    noteStyle: 'float',       // 'float' (летающая иконка) | 'inline' (под сообщением)
-    fabPos: null,             // где стоит иконка: { x, y } — доли ширины/высоты окна
-    fabSize: 46,              // размер иконки, px
-    fabOpacity: 100,          // прозрачность иконки в покое, %
-    profileId: '',            // '' — текущее подключение, иначе id профиля Connection Manager
-    strictness: 'normal',     // 'gentle' | 'normal' | 'pedantic'
-    topics: {                 // что проверять
+    look: 'auto',
+    checkMode: 'manual',
+    noteStyle: 'float',
+    fabPos: null,
+    fabSize: 46,
+    fabOpacity: 100,
+    profileId: '',
+    strictness: 'normal',
+    topics: {
         appearance: true, identity: true, relationships: true, places: true,
         items: true, timeline: true, world: true, knowledge: true,
     },
-    useCard: true,            // давать проверке карточку персонажа
-    usePersona: false,        // и описание персоны пользователя
-    minWords: 0,              // авто-режим: пропускать ответы короче N слов
-    checkLength: 600,         // длина ответа проверки, токенов
-    exportFormat: 'md',       // 'md' | 'txt'
-    splitScope: 'rest',       // ИИ-главы: 'rest' — после последней главы | 'all' — заново всю историю
-    splitLength: 'balanced',  // 'short' | 'balanced' | 'long'
-    scanScope: 'all',         // проверка всей истории: 'all' | 'last' (последняя глава)
-    studioTab: 'chapters',    // открытая вкладка большого окна
-    autoCanon: true,          // составлять канон главы, когда начинается следующая
-    exportUserMessages: true, // включать в рукопись сообщения пользователя
-    exportNames: false,       // подписывать реплики именами
-    exportHidden: false,      // включать скрытые/системные сообщения
+    useCard: true,
+    usePersona: false,
+    minWords: 0,
+    checkLength: 600,
+    exportFormat: 'md',
+    splitScope: 'rest',
+    splitLength: 'balanced',
+    scanScope: 'all',
+    studioTab: 'chapters',
+    autoCanon: true,
+    exportUserMessages: true,
+    exportNames: false,
+    exportHidden: false,
 };
 
-// Контекст берём каждый раз заново: при смене чата SillyTavern подменяет объекты.
 const ctx = () => SillyTavern.getContext();
 
-const SETTINGS_VERSION = 2;
-
-// ─── Язык ────────────────────────────────────────────────────────────────
-// SillyTavern перезагружает страницу при смене языка, поэтому язык
-// достаточно узнать один раз, при запуске.
+const SETTINGS_VERSION = 3;
 
 function detectLang() {
     let locale = '';
-    try { locale = ctx().getCurrentLocale?.() ?? ''; } catch { /* старые версии */ }
+    try { locale = ctx().getCurrentLocale?.() ?? ''; } catch { }
     locale ||= localStorage.getItem('language') || navigator.language || 'en';
     return String(locale).toLowerCase().startsWith('ru') ? 'ru' : 'en';
 }
@@ -60,7 +44,6 @@ const LANG = detectLang();
 const NUMBER_LOCALE = LANG === 'ru' ? 'ru-RU' : 'en-US';
 const formatNumber = n => n.toLocaleString(NUMBER_LOCALE);
 
-// «1 слово», «3 слова», «5 слов»
 function ruPlural(n, one, few, many) {
     const mod10 = n % 10, mod100 = n % 100;
     if (mod10 === 1 && mod100 !== 11) return one;
@@ -73,7 +56,7 @@ const STRINGS = {
     ru: {
         name: 'Душнила',
         noteHead: 'Вообще-то…',
-        chapterWord: 'Глава',
+        chapterWord: 'глава',
         chapterN: n => `Глава ${n}`,
         chapterHeading: (n, title) => `Глава ${n}. ${title}`,
         askNewChapter: 'С этого сообщения начинается глава. Как её назовём?',
@@ -108,11 +91,15 @@ const STRINGS = {
         goToChapter: 'Перейти к главе',
         goToMessage: 'Перейти к сообщению',
         total: n => `всего · ${formatNumber(n)} ${ruPlural(n, 'слово', 'слова', 'слов')}`,
-        lookNative: 'как в теме',
+        lookLight: 'светлый',
+        lookDark: 'тёмный',
         lookNow: name => `сейчас: ${name}`,
+        score: { chapters: 'главы', words: 'слова', issues: 'ляпы' },
+        microModule: 'модуль канона',
+        microNotes: 'заметки',
         fabNotes: n => `Душнила: нестыковки в ${n} ${ruPlural(n, 'сообщении', 'сообщениях', 'сообщениях')}`,
         fabClean: 'Душнила: нестыковок нет',
-        where: roman => `глава ${roman} · `,
+        where: num => `гл.${num} · `,
         floatEmpty: 'Нестыковок нет — канон в безопасности.',
         panelLabel: 'Заметки Душнилы',
         manuscript: 'Рукопись',
@@ -226,8 +213,9 @@ const STRINGS = {
             exportHidden: 'Включать скрытые сообщения',
             download: 'Скачать рукопись',
             look: 'Оформление',
-            lookAuto: 'Авто — под включённую тему',
-            lookNative: 'Как в теме SillyTavern',
+            lookAuto: 'Авто — как тема SillyTavern',
+            lookLightOption: 'Светлый — аркадный автомат',
+            lookDarkOption: 'Тёмный — ночной режим',
             connection: 'Подключение',
             currentConnection: 'Текущее подключение (как у чата)',
             profiles: 'Профили подключения',
@@ -243,7 +231,7 @@ const STRINGS = {
     en: {
         name: 'Well, Actually',
         noteHead: 'Well, actually…',
-        chapterWord: 'Chapter',
+        chapterWord: 'chapter',
         chapterN: n => `Chapter ${n}`,
         chapterHeading: (n, title) => `Chapter ${n}. ${title}`,
         askNewChapter: 'A new chapter starts with this message. What shall we call it?',
@@ -278,11 +266,15 @@ const STRINGS = {
         goToChapter: 'Go to chapter',
         goToMessage: 'Go to message',
         total: n => `total · ${formatNumber(n)} ${enPlural(n, 'word', 'words')}`,
-        lookNative: 'your theme',
+        lookLight: 'light',
+        lookDark: 'dark',
         lookNow: name => `now: ${name}`,
+        score: { chapters: 'chapters', words: 'words', issues: 'issues' },
+        microModule: 'canon module',
+        microNotes: 'notes',
         fabNotes: n => `Well, Actually: issues in ${n} ${enPlural(n, 'message', 'messages')}`,
         fabClean: 'Well, Actually: no issues',
-        where: roman => `ch. ${roman} · `,
+        where: num => `ch.${num} · `,
         floatEmpty: 'No issues — the canon is safe.',
         panelLabel: 'Well, Actually notes',
         manuscript: 'Manuscript',
@@ -396,8 +388,9 @@ const STRINGS = {
             exportHidden: 'Include hidden messages',
             download: 'Download manuscript',
             look: 'Look',
-            lookAuto: 'Auto — match the current theme',
-            lookNative: 'Your SillyTavern theme',
+            lookAuto: 'Auto — follow the SillyTavern theme',
+            lookLightOption: 'Light — arcade cabinet',
+            lookDarkOption: 'Dark — night mode',
             connection: 'Connection',
             currentConnection: 'Current connection (same as chat)',
             profiles: 'Connection profiles',
@@ -420,15 +413,13 @@ function getSettings() {
     all[MODULE] = Object.assign({}, defaultSettings, all[MODULE]);
     const settings = all[MODULE];
     settings.topics = Object.assign({}, defaultSettings.topics, settings.topics);
-    // v2: появились образы; раньше по умолчанию был cherry, теперь — «Авто»
     if ((settings.version ?? 1) < SETTINGS_VERSION) {
         settings.look = 'auto';
         settings.version = SETTINGS_VERSION;
     }
+    if (!['auto', 'light', 'dark'].includes(settings.look)) settings.look = 'auto';
     return settings;
 }
-
-// ─── Мелкие помощники ────────────────────────────────────────────────────
 
 function escapeHtml(text) {
     return String(text)
@@ -441,26 +432,37 @@ function countWords(text) {
     return words[0] ? words.length : 0;
 }
 
-// Римские цифры для номеров глав: 4 → IV
-function toRoman(n) {
-    const table = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'],
-        [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
-    let result = '';
-    for (const [value, letters] of table) {
-        while (n >= value) { result += letters; n -= value; }
-    }
-    return result;
+const pad = (n, width = 2) => String(n).padStart(width, '0');
+
+let ghostId = 0;
+function ghostSvg(cls = '') {
+    const id = `dn-ghost-grad-${++ghostId}`;
+    const body = 'M12 55V30C12 19 17 13.5 21.5 12L19 3.5 28 9.2C30.6 8.6 33.4 8.6 36 9.2L45 3.5 42.5 12C47 13.5 52 19 52 30V55'
+        + 'Q48.7 59 45.3 55T38.7 55 32 55 25.3 55 18.7 55 12 55Z';
+    return `<svg class="dn-ghost ${cls}" viewBox="0 0 64 64" aria-hidden="true">
+        <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" class="dn-ghost-top"/><stop offset="1" class="dn-ghost-bottom"/>
+        </linearGradient></defs>
+        <path class="dn-ghost-outline" d="${body}" transform="translate(32 33) scale(1.14) translate(-32 -33)"/>
+        <path class="dn-ghost-body" d="${body}" fill="url(#${id})"/>
+        <rect class="dn-ghost-visor" x="17" y="21" width="30" height="21" rx="10.5"/>
+        <rect class="dn-ghost-eye" x="24.2" y="26" width="4.2" height="9.5" rx="2.1"/>
+        <rect class="dn-ghost-eye" x="35.6" y="26" width="4.2" height="9.5" rx="2.1"/>
+        <path class="dn-ghost-nose" d="M32 39.4l-2-1.9a1.2 1.2 0 0 1 2-1.4 1.2 1.2 0 0 1 2 1.4z"/>
+    </svg>`;
 }
 
-// Иконка из style.css: icon('glasses') → <span class="dn-ico dn-ico-glasses">
+function heartsHtml(issues, total = 4) {
+    const lost = Math.min(total, issues);
+    return `<span class="dn-hearts" aria-hidden="true">${
+        Array.from({ length: total }, (_, i) => `<span class="dn-heart ${i >= total - lost ? 'is-lost' : ''}"></span>`).join('')}</span>`;
+}
+
 const icon = name => `<span class="dn-ico dn-ico-${name}" aria-hidden="true"></span>`;
 
-// Кнопка-иконка внутри наших блоков
 const actionButton = (name, cls, title) =>
     `<span class="dn-act ${cls}" role="button" tabindex="0" title="${title}">${icon(name)}</span>`;
 
-// Сколько символов текста можно отдать модели. maxContext — в токенах,
-// на токен приходится 2–4 символа, берём с запасом под сам ответ.
 function charBudget() {
     return Math.max(6000, Math.floor((ctx().maxContext || 8192) * 2));
 }
@@ -469,7 +471,6 @@ function cutStart(text, maxChars) {
     return text.length > maxChars ? '…' + text.slice(-maxChars) : text;
 }
 
-// Текст сообщений [from, to) в виде «Имя: реплика».
 function messagesText(from, to) {
     const chat = ctx().chat;
     const parts = [];
@@ -482,8 +483,6 @@ function messagesText(from, to) {
     return parts.join('\n\n');
 }
 
-// Модели любят **выделять** слова. Показываем это как текст с выделением,
-// а не со звёздочками. Сначала экранируем, потом размечаем.
 function inlineMarkdown(text) {
     return escapeHtml(text)
         .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, '<b>$1</b>')
@@ -492,15 +491,11 @@ function inlineMarkdown(text) {
         .replace(/`([^`]+)`/g, '<code>$1</code>');
 }
 
-// Подробности ошибки: Connection Manager прячет настоящую причину в cause.
 function errorText(error) {
     const message = error?.message ?? String(error);
     const cause = error?.cause?.message ?? error?.cause?.error?.message;
     return cause && cause !== message ? `${message}: ${cause}` : message;
 }
-
-// ─── Подключение ─────────────────────────────────────────────────────────
-// Через текущее подключение чата или через профиль Connection Manager.
 
 const connectionManager = () => {
     const { ConnectionManagerRequestService, extensionSettings } = ctx();
@@ -526,10 +521,6 @@ async function askModel(systemPrompt, prompt, responseLength) {
     return typeof result === 'string' ? result : result?.content ?? '';
 }
 
-// ─── Главы ───────────────────────────────────────────────────────────────
-// Метка: chat[i].extra.dushnila = { title, canon?: { summary, facts } }.
-// Так она сохраняется вместе с чатом и «едет» вместе с сообщением.
-
 function getChapters() {
     const chat = ctx().chat ?? [];
     const chapters = [];
@@ -539,7 +530,7 @@ function getChapters() {
     });
     chapters.forEach((chapter, n) => {
         chapter.number = n + 1;
-        chapter.end = chapters[n + 1]?.index ?? chat.length; // не включительно
+        chapter.end = chapters[n + 1]?.index ?? chat.length;
         chapter.words = 0;
         for (let i = chapter.index; i < chapter.end; i++) {
             if (!chat[i].is_system) chapter.words += countWords(chat[i].mes);
@@ -564,14 +555,13 @@ async function markChapter(index) {
         POPUP_TYPE.INPUT,
         existing?.title ?? T.chapterN(number),
     );
-    if (typeof title !== 'string' || !title.trim()) return; // отмена
+    if (typeof title !== 'string' || !title.trim()) return;
 
     message.extra ??= {};
     message.extra.dushnila = { ...existing, title: title.trim() };
     await saveChat();
     refresh();
 
-    // Новая глава закрывает предыдущую — самое время составить её канон.
     const previous = chapters.filter(c => c.index < index).pop();
     if (!existing && previous && !previous.canon && getSettings().autoCanon) {
         buildCanon(previous.index);
@@ -604,10 +594,6 @@ function jumpTo(index) {
     el.classList.add('dushnila-flash');
     setTimeout(() => el.classList.remove('dushnila-flash'), 1500);
 }
-
-// ─── Главы с помощью ИИ ──────────────────────────────────────────────────
-// Модель читает историю (длинные сообщения — в сокращении) и предлагает,
-// где начинаются главы. Длинную историю читаем частями.
 
 const SPLIT_SYSTEM = 'You are an experienced fiction editor who divides stories into chapters.';
 
@@ -656,7 +642,6 @@ async function suggestChapters() {
     const eligible = i => Boolean(chat[i] && !chat[i].is_system && String(chat[i].mes ?? '').trim());
     const firstEligible = from => { for (let i = from; i < chat.length; i++) if (eligible(i)) return i; return -1; };
 
-    // known — глава, которая уже начата и продолжается в читаемой части
     let known = !replace && existing.length ? { index: existing.at(-1).index, title: existing.at(-1).title } : null;
     let from = known ? known.index : 0;
     if (known && firstEligible(known.index + 1) < 0) {
@@ -666,7 +651,7 @@ async function suggestChapters() {
 
     const proposals = [];
     const budget = charBudget();
-    let progressToast = null; // одно уведомление о ходе чтения, а не стопка
+    let progressToast = null;
     splitting = true;
     renderStudio();
     try {
@@ -706,8 +691,6 @@ async function suggestChapters() {
             proposals.push(...found);
             if (end >= chat.length) break;
 
-            // Следующую часть начинаем с последней предложенной главы, чтобы
-            // модель видела её целиком; если она в самом начале части — идём дальше.
             const last = proposals.at(-1);
             if (last && last.index - from > (end - from) / 3) {
                 known = { index: last.index, title: last.title };
@@ -783,8 +766,6 @@ async function reviewSplit(proposals, replace, existing) {
     if (form.find('[data-split-canons]').prop('checked')) buildMissingCanons();
 }
 
-// ─── Канон главы ─────────────────────────────────────────────────────────
-
 const CANON_SYSTEM = 'You are a meticulous continuity editor for a work of fiction.';
 
 const CANON_PROMPT = `Below is one chapter of a story. Write:
@@ -800,8 +781,6 @@ FACTS:
 
 function parseCanon(raw) {
     const text = String(raw ?? '').trim();
-    // Внимание: \W в JavaScript считает кириллицу «не буквами», поэтому
-    // вокруг заголовков разрешаем только пробелы и markdown-символы.
     const [before, after] = text.split(/^[ \t*#_]*(?:FACTS|ФАКТЫ)[ \t*#_]*:[ \t*#_]*$/im);
     const summary = before.replace(/^[\s*#_]*(?:SUMMARY|КРАТКО[^:\n]*)[ \t*#_]*:[ \t*#_]*/i, '').trim();
     if (after === undefined) return { summary, facts: '' };
@@ -829,7 +808,6 @@ async function buildCanon(index) {
         const canon = parseCanon(raw);
         if (!canon.summary && !canon.facts) throw new Error(T.emptyAnswer);
 
-        // Пока модель думала, чат могли сменить — проверяем, что глава на месте.
         const mark = ctx().chat[index]?.extra?.dushnila;
         if (!mark || mark.title !== chapter.title) return;
         mark.canon = canon;
@@ -873,11 +851,6 @@ async function editCanon(index) {
     refresh();
 }
 
-// ─── Проверка на нестыковки ──────────────────────────────────────────────
-// Результат: message.extra.dushnila_check = { mes, status, issues }.
-// mes — текст на момент проверки: если сообщение отредактировали или
-// свайпнули, старый результат просто не показывается.
-
 const CHECK_SYSTEM = 'You are "Well, Actually", a pedantic but fair continuity checker for a work of fiction.';
 
 const TOPICS = ['appearance', 'identity', 'relationships', 'places', 'items', 'timeline', 'world', 'knowledge'];
@@ -899,8 +872,6 @@ const STRICTNESS_PROMPT = {
     pedantic: 'Be pedantic: also report small inconsistencies in details, numbers, dates and the order of events, as long as they really contradict something established earlier.',
 };
 
-// Инструкция собирается из настроек: строгость и темы выбирает пользователь.
-// Общие правила для проверки одного сообщения и всей истории.
 function checkRules() {
     const settings = getSettings();
     const chosen = TOPICS.filter(topic => settings.topics[topic]);
@@ -919,7 +890,6 @@ If there are no contradictions, answer with exactly: OK
 Otherwise list each contradiction on its own line starting with "- ", in the form: what the passage says — what was established earlier and where. Write in the same language as the story. Plain text only: no markdown, no bold or italics. No other text.`;
 }
 
-// Заметки о мире живут в метаданных чата: у каждой истории свои.
 const worldNotes = () => String(ctx().chatMetadata?.dushnila_world ?? '');
 
 function buildCheckPrompt(index) {
@@ -935,11 +905,10 @@ function buildCheckPrompt(index) {
         const fields = getCharacterCardFields();
         if (settings.useCard) card = [fields.description, fields.personality, fields.scenario].filter(Boolean).join('\n\n');
         if (settings.usePersona) persona = fields.persona ?? '';
-    } catch { /* в групповых чатах и без персонажа карточки может не быть */ }
+    } catch { }
 
     const canon = canonBefore(index);
 
-    // Свежий текст: с начала текущей главы (или последние сообщения, если глав нет).
     const from = current ? current.index : Math.max(0, index - 40);
     const recent = messagesText(from, index);
 
@@ -954,7 +923,6 @@ function buildCheckPrompt(index) {
     ].join('\n\n');
 }
 
-// Канон глав, законченных до сообщения index.
 function canonBefore(index) {
     const chapters = getChapters();
     const current = chapters.filter(c => c.index <= index).pop();
@@ -987,14 +955,13 @@ async function checkMessage(index) {
     try {
         const raw = await askModel(CHECK_SYSTEM, buildCheckPrompt(index), getSettings().checkLength || 600);
         const issues = parseIssues(raw);
-        // Сообщение могло исчезнуть или смениться, пока модель думала.
         if (ctx().chat[index] !== message) return;
         message.extra ??= {};
         message.extra.dushnila_check = { mes: checkedText, status: issues.length ? 'issues' : 'ok', issues };
         await ctx().saveChat();
         if (issues.length) {
             toastr.warning(T.issuesFound(issues.length), '', { timeOut: 3000 });
-            if (!floatPanelOpen()) hasNewNotes = true; // иконка попульсирует, пока не откроют
+            if (!floatPanelOpen()) hasNewNotes = true;
         }
     } catch (error) {
         console.error(LOG, 'check', error);
@@ -1015,12 +982,6 @@ async function dismissCheck(index) {
     renderFloat();
 }
 
-// ─── Проверка всей истории ───────────────────────────────────────────────
-// Сообщения идут пачками, глава за главой. В каждом запросе — канон прошлых
-// глав, заметки о мире, карточка и (для второй и следующих пачек главы)
-// конец уже прочитанного текста этой главы. Модель отвечает строками
-// «#номер | что сказано — что было», их раскладываем по сообщениям.
-
 const scan = { running: false, abort: false, part: 0, total: 0 };
 
 function scanCardText() {
@@ -1030,17 +991,15 @@ function scanCardText() {
         const fields = ctx().getCharacterCardFields();
         if (settings.useCard) card = [fields.description, fields.personality, fields.scenario].filter(Boolean).join('\n\n');
         if (settings.usePersona) persona = fields.persona ?? '';
-    } catch { /* в групповых чатах карточки может не быть */ }
+    } catch { }
     return { card, persona };
 }
 
-// Пачки: [{ chapter, from, to }] — сообщения [from, to) одной главы.
 function planScan() {
     const chat = ctx().chat ?? [];
     const settings = getSettings();
     const budget = charBudget() * 0.5;
     let chapters = getChapters();
-    // без глав вся история — одна «глава»
     if (!chapters.length || chapters[0].index > 0) {
         chapters = [{ index: 0, end: chapters[0]?.index ?? chat.length, number: 0, title: '' }, ...chapters];
     }
@@ -1171,13 +1130,8 @@ async function scanStory() {
     }
 }
 
-// ─── Исправление нестыковок ──────────────────────────────────────────────
-// Два способа: переписать сообщение (с предпросмотром) или скрыто напомнить
-// модели в следующем ответе — как OOC, только его не видно в чате.
-
 const FIX_SYSTEM = 'You are a careful fiction editor who fixes continuity mistakes.';
 
-// Актуальные нестыковки сообщения (если его не меняли после проверки).
 function currentIssues(index) {
     const message = ctx().chat[index];
     const check = message?.extra?.dushnila_check;
@@ -1198,7 +1152,6 @@ Change as little as possible. Keep the language, style, voice, point of view, le
     ].join('\n\n');
 }
 
-// Модели иногда заворачивают ответ в ``` или подписывают «Corrected passage:».
 function cleanFix(raw) {
     return String(raw ?? '').trim()
         .replace(/^```[^\n]*\n([\s\S]*?)\n?```$/, '$1')
@@ -1264,7 +1217,6 @@ async function reviewFix(index, original, fixed, issues) {
     if (result !== POPUP_RESULT.AFFIRMATIVE) return;
     const text = String(form.find('textarea').val()).trim();
     if (!text) return;
-    // Пока смотрели предпросмотр, сообщение могли отредактировать или свайпнуть.
     if (ctx().chat[index] !== message || message.mes !== original) {
         toastr.warning(T.fixStale);
         return;
@@ -1284,8 +1236,6 @@ async function replaceMessageText(index, text) {
     refresh();
 }
 
-// Скрытое напоминание: копим факты в метаданных чата и подмешиваем их
-// в промпт следующего ответа; когда ответ пришёл — убираем.
 const REMINDER_KEY = `${MODULE}_reminder`;
 const pendingReminder = () => ctx().chatMetadata?.dushnila_reminder?.issues ?? [];
 
@@ -1294,7 +1244,6 @@ function applyReminder() {
     const text = issues.length ? `[OOC: Continuity note from the editor. Earlier story text contradicted established facts:
 ${issues.map(issue => `- ${issue}`).join('\n')}
 From now on stay consistent with the established facts and do not repeat these mistakes. If it fits naturally, smooth the contradiction over within the story. Do not mention this note.]` : '';
-    // 1 — внутри чата, глубина 1, роль 0 — system
     ctx().setExtensionPrompt?.(REMINDER_KEY, text, 1, 1, false, 0);
 }
 
@@ -1332,7 +1281,6 @@ function reminderHtml() {
         ${actionButton('cross', 'dushnila-reminder-cancel', T.reminderCancel)}</div>`;
 }
 
-// Кнопки «исправить» и «напомнить» для сообщения с нестыковками.
 function fixButtons(index) {
     const fix = busyFix.has(index)
         ? `<span class="dn-act dn-busy" title="${T.fixing}">${icon('spark')}</span>`
@@ -1350,9 +1298,6 @@ function onMessageReceived(index, type) {
     checkMessage(index);
 }
 
-// ─── Отрисовка ───────────────────────────────────────────────────────────
-
-// «Что сказано — что было в каноне» → две части, вторую покажем приглушённо
 function splitIssue(issue) {
     const match = issue.match(/^(.+?)\s+[—–]\s+(.+)$/s);
     return match ? [match[1], match[2]] : [issue, ''];
@@ -1361,7 +1306,6 @@ function splitIssue(issue) {
 function renderCheck(index) {
     const mes = $(`#chat .mes[mesid="${index}"]`);
     mes.find('.dushnila-check').remove();
-    // В режиме «летающая иконка» под сообщениями ничего не показываем.
     if (!mes.length || getSettings().noteStyle === 'float') return;
 
     const message = ctx().chat[index];
@@ -1390,14 +1334,14 @@ function renderCheck(index) {
                     ? `<span class="dn-canon">${inlineMarkdown(canon)}</span>` : ''}</li>`;
             }).join('');
             const count = T.issues(check.issues.length);
-            // dn-check-deco — украшение (скотч, нимб), которое рисует выбранный образ
             html = `<div class="dushnila-check dushnila-issues">
                 <span class="dn-check-deco" aria-hidden="true"></span>
                 <div class="dn-check-body dn-corners">
                     <div class="dn-check-head">
-                        ${icon('glasses')}
+                        ${ghostSvg('dn-ghost-mini')}
                         <span class="dn-check-title">${T.noteHead}</span>
-                        <span class="dn-check-count">· ${count}</span>
+                        ${heartsHtml(check.issues.length)}
+                        <span class="dn-check-count">${count}</span>
                         ${issueActions}
                     </div>
                     <ul class="dn-issues">${items}</ul>
@@ -1419,15 +1363,16 @@ function renderDividers() {
                     <span class="dn-div-line"></span>
                     <span class="dn-div-number">
                         <span class="dn-div-word">${T.chapterWord}</span>
-                        <span class="dn-div-roman">${toRoman(chapter.number)}</span>
+                        <span class="dn-div-roman">${pad(chapter.number)}</span>
                     </span>
                     <span class="dn-div-line"></span>
                 </div>
                 <div class="dn-div-plate">
-                    <span class="dn-div-deco" aria-hidden="true"></span>
+                    <span class="dn-div-micro dn-div-micro-l" aria-hidden="true">▲ ${T.microModule}<br>${pad(chapter.number)} / ${pad(chapter.index, 4)}</span>
                     <div class="dn-div-title">${escapeHtml(chapter.title)}</div>
+                    <span class="dn-div-micro dn-div-micro-r" aria-hidden="true">${pad(chapter.words, 5)}<br>${T.score.words}</span>
                 </div>
-                <div class="dn-div-star" aria-hidden="true">✦</div>
+                <div class="dn-div-star" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i></div>
                 <span class="dushnila-divider-actions">
                     ${actionButton('quill', 'dushnila-rename', T.rename)}
                     ${actionButton('cross', 'dushnila-remove', T.removeChapter)}
@@ -1460,7 +1405,7 @@ function renderPanel() {
         }
         return `
             <div class="dushnila-chapter" data-index="${c.index}">
-                <span class="dn-toc-num">${toRoman(c.number)}.</span>
+                <span class="dn-toc-num">${pad(c.number)}</span>
                 <span class="dushnila-chapter-jump" role="button" tabindex="0" title="${T.goToChapter}">${escapeHtml(c.title)}</span>
                 <span class="dn-toc-leader"></span>
                 <span class="dn-toc-words">${formatNumber(c.words)}</span>
@@ -1470,21 +1415,14 @@ function renderPanel() {
         <div class="dn-toc-total">${T.total(total)}</div>`);
 }
 
-const LOOKS = ['cherry', 'zine', 'haunted', 'holy', 'native'];
-const LOOK_NAMES = { cherry: 'Shadow Cherry', zine: 'Petal Zine', haunted: 'Haunted', holy: 'Holy', native: T.lookNative };
+const LOOKS = ['light', 'dark'];
+const LOOK_NAMES = { light: T.lookLight, dark: T.lookDark };
 
-// «Авто»: узнаём тему по её собственным CSS-переменным —
-// так не важно, как тема называется в списке.
 function detectLook() {
-    const css = getComputedStyle(document.documentElement);
-    const has = name => css.getPropertyValue(name).trim() !== '';
-    if (has('--sc-dusty')) return 'cherry';
-    if (has('--zn-paper')) return 'zine';
-    if (has('--a-ink')) {
-        // haunted и holy устроены одинаково, различаются светлой/тёмной поверхностью
-        return css.getPropertyValue('--a-surf').trim().startsWith('253') ? 'holy' : 'haunted';
-    }
-    return 'native';
+    const match = getComputedStyle(document.body).color.match(/[\d.]+/g);
+    if (!match) return 'dark';
+    const [r, g, b] = match.map(Number);
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5 ? 'dark' : 'light';
 }
 
 function currentLook() {
@@ -1495,20 +1433,16 @@ function currentLook() {
 function applyBodyClasses() {
     const settings = getSettings();
     const body = document.body;
-    // Кнопку «проверить» в меню сообщения прячем, когда проверка выключена.
     body.classList.toggle('dushnila-check-off', settings.checkMode === 'off');
     body.classList.toggle('dushnila-notes-inline', settings.noteStyle === 'inline');
-    // Язык — для подписей, которые рисует CSS («по канону»)
     body.classList.toggle('dn-lang-en', LANG === 'en');
     body.classList.toggle('dn-lang-ru', LANG === 'ru');
 
     const look = currentLook();
-    LOOKS.forEach(name => body.classList.toggle(`dn-look-${name}`, name === look));
+    LOOKS.forEach(name => body.classList.toggle(`dn-mode-${name}`, name === look));
     $('.dn-look-hint').text(settings.look === 'auto' ? T.lookNow(LOOK_NAMES[look]) : '');
 }
 
-// Темы подключают свой CSS тегами <style> в <head>: следим за ними,
-// чтобы в режиме «Авто» переодеваться сразу после смены темы.
 function watchThemeChanges() {
     let timer = null;
     new MutationObserver(() => {
@@ -1520,8 +1454,6 @@ function watchThemeChanges() {
 
 let refreshTimer = null;
 function refresh() {
-    // SillyTavern иногда перерисовывает сообщения сразу после события,
-    // поэтому ждём чуть-чуть и рисуем один раз.
     clearTimeout(refreshTimer);
     refreshTimer = setTimeout(() => {
         renderDividers();
@@ -1531,14 +1463,9 @@ function refresh() {
     }, 50);
 }
 
-// ─── Летающая иконка ─────────────────────────────────────────────────────
-// Круглая кнопка поверх чата: её можно перетащить, она запоминает место.
-// Показывает, сколько сообщений с нестыковками, а по клику — все заметки.
-
 let hasNewNotes = false;
 const FAB_MARGIN = 8;
 
-// Все актуальные заметки текущего чата, свежие — сверху.
 function collectNotes() {
     const chat = ctx().chat ?? [];
     const chapters = getChapters();
@@ -1574,7 +1501,7 @@ function renderFloat() {
     fab.toggleClass('is-busy', busyCheck.size > 0 || scan.running);
     fab.toggleClass('has-notes', count > 0);
     fab.toggleClass('has-new', hasNewNotes && count > 0);
-    fab.find('.dn-fab-badge').text(count).prop('hidden', count === 0);
+    fab.find('.dn-fab-badge').text(pad(count)).prop('hidden', count === 0);
     fab.attr('title', busyCheck.size ? T.readingShort : count ? T.fabNotes(count) : T.fabClean);
 
     if (floatPanelOpen()) renderFloatPanel(notes);
@@ -1592,10 +1519,12 @@ function renderFloatPanel(notes = collectNotes()) {
     const count = T.issues(notes.reduce((sum, n) => sum + n.issues.length, 0));
 
     body.html(`
+        <div class="dn-micro-row" aria-hidden="true"><span>▲ ${T.microModule}</span><span>${T.microNotes} ${pad(notes.length)}</span></div>
         <div class="dn-check-head">
-            ${icon('glasses')}
+            ${ghostSvg('dn-ghost-mini')}
             <span class="dn-check-title">${T.noteHead}</span>
-            ${notes.length ? `<span class="dn-check-count">· ${count}</span>` : ''}
+            ${heartsHtml(notes.reduce((sum, n) => sum + n.issues.length, 0))}
+            ${notes.length ? `<span class="dn-check-count">${count}</span>` : ''}
             <span class="dn-check-actions">${actionButton('cross', 'dushnila-float-close', T.close)}</span>
         </div>
         ${reminderHtml()}${busy}${empty}
@@ -1603,7 +1532,6 @@ function renderFloatPanel(notes = collectNotes()) {
     positionFloatPanel();
 }
 
-// Заметки списком: в окошке иконки и в большом окне.
 function noteEntriesHtml(notes) {
     return notes.map(note => {
         const items = note.issues.map(issue => {
@@ -1611,7 +1539,7 @@ function noteEntriesHtml(notes) {
             return `<li><span class="dn-claim">${inlineMarkdown(claim)}</span>${canon
                 ? `<span class="dn-canon">${inlineMarkdown(canon)}</span>` : ''}</li>`;
         }).join('');
-        const where = note.chapter ? T.where(toRoman(note.chapter.number)) : '';
+        const where = note.chapter ? T.where(pad(note.chapter.number)) : '';
         return `
             <div class="dn-float-entry" data-index="${note.index}">
                 <div class="dn-float-meta">
@@ -1644,7 +1572,6 @@ function toggleFloatPanel() {
     floatPanelOpen() ? closeFloatPanel() : openFloatPanel();
 }
 
-// Ставим иконку, не выпуская за края окна.
 function placeFab(left, top) {
     const fab = document.getElementById('dushnila_fab');
     const maxLeft = window.innerWidth - fab.offsetWidth - FAB_MARGIN;
@@ -1654,7 +1581,6 @@ function placeFab(left, top) {
     if (floatPanelOpen()) positionFloatPanel();
 }
 
-// Размер и прозрачность — из настроек, через CSS-переменные.
 function applyFabLook() {
     const fab = document.getElementById('dushnila_fab');
     if (!fab) return;
@@ -1669,12 +1595,10 @@ function placeFabFromSettings() {
     if (pos) {
         placeFab(pos.x * window.innerWidth, pos.y * window.innerHeight);
     } else {
-        // по умолчанию — справа внизу, над полем ввода
         placeFab(window.innerWidth - fab.offsetWidth - 24, window.innerHeight - fab.offsetHeight - 130);
     }
 }
 
-// Окошко открывается в ту сторону, где больше места.
 function positionFloatPanel() {
     const panel = document.getElementById('dushnila_float_panel');
     const fab = document.getElementById('dushnila_fab').getBoundingClientRect();
@@ -1694,7 +1618,7 @@ function addFloatingIcon() {
     $('body').append(`
         <button id="dushnila_fab" class="dn-fab" type="button" hidden aria-expanded="false" aria-controls="dushnila_float_panel">
             <span class="dn-fab-deco" aria-hidden="true"></span>
-            ${icon('glasses')}
+            ${ghostSvg()}
             <span class="dn-fab-badge" hidden></span>
         </button>
         <div id="dushnila_float_panel" class="dn-float-panel" hidden role="dialog" aria-label="${T.panelLabel}">
@@ -1705,7 +1629,6 @@ function addFloatingIcon() {
     const fab = document.getElementById('dushnila_fab');
     let drag = null;
 
-    // Перетаскивание: мышью, пальцем или стилусом. Короткое касание — открыть окошко.
     fab.addEventListener('pointerdown', event => {
         if (event.button !== 0) return;
         drag = { x: event.clientX, y: event.clientY, left: fab.offsetLeft, top: fab.offsetTop, moved: false };
@@ -1736,12 +1659,10 @@ function addFloatingIcon() {
         drag = null;
         fab.classList.remove('is-dragging');
     });
-    // Enter / пробел на кнопке дают click без pointer-событий (detail === 0).
     fab.addEventListener('click', event => {
         if (event.detail === 0) toggleFloatPanel();
     });
 
-    // Закрываем по Esc и по клику мимо окошка.
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && floatPanelOpen()) {
             closeFloatPanel();
@@ -1754,13 +1675,9 @@ function addFloatingIcon() {
     window.addEventListener('resize', placeFabFromSettings);
 
     applyFabLook();
-    // Размер иконки известен только после показа — ставим её на место позже.
     requestAnimationFrame(placeFabFromSettings);
 }
 
-// ─── Экспорт рукописи ────────────────────────────────────────────────────
-
-// Какие сообщения идут в рукопись — по настройкам экспорта.
 function manuscriptMessages() {
     const settings = getSettings();
     return (ctx().chat ?? []).filter(message => {
@@ -1827,11 +1744,6 @@ async function copyManuscript() {
     }
 }
 
-// ─── Поля настроек ───────────────────────────────────────────────────────
-// Одни и те же настройки живут в панели расширений и в большом окне.
-// Поле с data-dn-key="имя" само читает и пишет getSettings()[имя]
-// (вложенные — через точку: "topics.timeline").
-
 const getPath = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
 function setPath(obj, path, value) {
     const keys = path.split('.');
@@ -1862,7 +1774,6 @@ const field = {
         </label>`,
 };
 
-// Готовые группы полей — чтобы панель и окно не расходились.
 function checkModeFields() {
     const S = T.settings;
     return field.select('checkMode', [['off', S.modeOff], ['manual', S.modeManual], ['auto', S.modeAuto]])
@@ -1890,8 +1801,7 @@ function noteStyleField() {
 
 function lookFields() {
     const S = T.settings;
-    return field.select('look', [['auto', S.lookAuto], ['cherry', 'Shadow Cherry'], ['zine', 'Petal Zine'],
-        ['haunted', 'Haunted'], ['holy', 'Holy'], ['native', S.lookNative]])
+    return field.select('look', [['auto', S.lookAuto], ['light', S.lookLightOption], ['dark', S.lookDarkOption]])
         + '<div class="dn-hint dn-look-hint"></div>';
 }
 
@@ -1902,7 +1812,6 @@ function exportFields() {
         + field.checkbox('exportHidden', S.exportHidden);
 }
 
-// Разложить значения настроек по всем полям (кроме того, что сейчас правят).
 function syncControls(scope = document, except = null) {
     const settings = getSettings();
     $(scope).find('[data-dn-key]').each(function () {
@@ -1917,7 +1826,6 @@ function syncControls(scope = document, except = null) {
     applyBodyClasses();
 }
 
-// Что ещё сделать, когда настройка поменялась.
 const settingEffects = {
     checkMode: () => renderFloat(),
     noteStyle: () => refresh(),
@@ -1928,7 +1836,7 @@ const settingEffects = {
 function onControlChanged(event) {
     const el = event.target;
     const live = el.type === 'range' || el.type === 'number';
-    if ((event.type === 'input') !== live) return; // range/number — на ходу, остальное — по change
+    if ((event.type === 'input') !== live) return;
     let value = el.type === 'checkbox' ? el.checked : el.value;
     if (el.dataset.dnType === 'number') {
         value = Number(value);
@@ -1941,7 +1849,6 @@ function onControlChanged(event) {
     syncControls(document, el);
 }
 
-// Список профилей перечитываем, когда их добавляют, меняют или удаляют.
 function fillProfiles(scope = document) {
     const S = T.settings;
     const selected = getSettings().profileId;
@@ -1961,16 +1868,13 @@ function fillProfiles(scope = document) {
     $(scope).find('.dn-profile-hint').text(connectionManager() ? S.connectionHint : S.noConnectionManager);
 }
 
-// ─── Панель в меню расширений ────────────────────────────────────────────
-// Короткая: оглавление и главное. Всё остальное — в большом окне.
-
 function addSettingsPanel() {
     const S = T.settings;
     const panel = $(`
         <div class="dushnila-settings">
             <div class="inline-drawer">
                 <div class="inline-drawer-toggle inline-drawer-header">
-                    <b class="dn-title">${icon('glasses')} ${T.name}</b>
+                    <b class="dn-title">${ghostSvg('dn-ghost-mini')} <span>${T.name}</span></b>
                     <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
@@ -2007,13 +1911,9 @@ function addSettingsPanel() {
     syncControls(panel);
 }
 
-// ─── Большое окно ────────────────────────────────────────────────────────
-// Открывается из волшебной палочки и из панели расширений.
-
 const STUDIO_TABS = ['chapters', 'notes', 'checker', 'manuscript', 'look'];
 const studio = () => $('.dushnila-studio');
 
-// Последнее «настоящее» сообщение: не системное, при желании — не от пользователя.
 function lastMessageIndex({ skipUser = false } = {}) {
     const chat = ctx().chat ?? [];
     for (let i = chat.length - 1; i >= 0; i--) {
@@ -2034,10 +1934,21 @@ function studioHtml() {
     return `
     <div class="dushnila-studio">
         <header class="dn-studio-head">
+            <div class="dn-micro-row" aria-hidden="true">
+                <span>▲ ${T.microModule}<br>chapter · canon · manuscript</span>
+                <span>v${VERSION}<br>insert story</span>
+            </div>
+            <div class="dn-plaque-wrap">
+                <span class="dn-spark-side" aria-hidden="true">✦</span>
+                <div class="dn-plaque">
+                    ${ghostSvg('dn-ghost-plaque')}
+                    <div class="dn-studio-title">${T.name}</div>
+                </div>
+                <span class="dn-spark-side" aria-hidden="true">✦</span>
+            </div>
             <div class="dn-studio-kicker" data-dn-studio="story"></div>
-            <div class="dn-studio-title">${icon('glasses')} ${T.name}</div>
-            <div class="dn-studio-stats" data-dn-studio="stats"></div>
-            <div class="dn-div-star" aria-hidden="true">✦</div>
+            <div class="dn-score" data-dn-studio="score"></div>
+            <div class="dn-progress" data-dn-studio="progress" hidden><i></i></div>
         </header>
 
         <div class="dn-studio-actions">
@@ -2162,7 +2073,7 @@ function studioChapterHtml(c, isLast) {
     return `
         <div class="dn-sc ${isLast ? 'is-current' : ''}" data-index="${c.index}">
             <div class="dn-sc-head">
-                <span class="dn-toc-num">${toRoman(c.number)}.</span>
+                <span class="dn-toc-num">${pad(c.number)}</span>
                 <span class="dushnila-chapter-jump" role="button" tabindex="0" title="${T.goToChapter}">${escapeHtml(c.title)}</span>
                 <span class="dn-toc-leader"></span>
                 <span class="dn-toc-words">${formatNumber(c.words)}</span>
@@ -2176,7 +2087,6 @@ function studioChapterHtml(c, isLast) {
         </div>`;
 }
 
-// Перерисовать живые части окна: главы, заметки, счётчики. Поля настроек не трогаем.
 function renderStudio() {
     const root = studio();
     if (!root.length) return;
@@ -2189,7 +2099,14 @@ function renderStudio() {
     const part = name => root.find(`[data-dn-studio="${name}"]`);
 
     part('story').text(hasChat ? (ctx().name2 || ctx().getCurrentChatId()) : W.noChat);
-    part('stats').text(hasChat ? W.stats(chapters.length, words, T.issues(issueCount)) : '');
+    part('score').html(hasChat ? `
+        <span class="dn-score-label">${T.score.chapters}</span><span class="dn-score-value">${pad(chapters.length)}</span>
+        <span class="dn-score-label">${T.score.words}</span><span class="dn-score-value">${pad(words, 7)}</span>
+        <span class="dn-score-label">${T.score.issues}</span><span class="dn-score-value">${heartsHtml(issueCount)}</span>` : '');
+    const progress = part('progress');
+    const running = scan.running ? scan.part / Math.max(1, scan.total) : splitting ? 0.5 : 0;
+    progress.prop('hidden', !scan.running && !splitting).toggleClass('is-indeterminate', splitting && !scan.running);
+    progress.find('i').css('width', `${Math.round(running * 100)}%`);
     part('note-count').text(notes.length || '');
 
     part('chapters').html(chapters.length
@@ -2241,7 +2158,6 @@ function closeStudio() {
 
 async function buildMissingCanons() {
     const chapters = getChapters();
-    // последняя глава ещё пишется — её канон составим, когда начнётся следующая
     const missing = chapters.slice(0, -1).filter(c => !c.canon);
     if (!missing.length) {
         toastr.info(T.studio.nothingMissing);
@@ -2281,32 +2197,25 @@ const studioActions = {
     },
 };
 
-// ─── Волшебная палочка ───────────────────────────────────────────────────
-
 function addWandItem() {
     $('#extensionsMenu').append(`
         <div id="dushnila_wand_container" class="extension_container">
             <div id="dushnila_wand" class="list-group-item flex-container flexGap5 dn-wand-item" tabindex="0" data-dn-action="studio">
-                <div class="extensionsMenuExtensionButton">${icon('glasses')}</div>
+                <div class="extensionsMenuExtensionButton">${ghostSvg('dn-ghost-wand')}</div>
                 <span>${T.name}</span>
             </div>
         </div>`);
 }
 
-// ─── Кнопки в меню сообщения ─────────────────────────────────────────────
-
 function addMessageButtons() {
     const buttons = `
         <div class="mes_button dushnila-mark" title="${T.markButton}"></div>
         <div class="mes_button dushnila-check-btn" title="${T.checkButton}"></div>`;
-    // Шаблон — для новых сообщений, #chat — для уже показанных.
     $('#message_template .extraMesButtons').prepend(buttons);
     $('#chat .mes .extraMesButtons').each(function () {
         if (!$(this).find('.dushnila-mark').length) $(this).prepend(buttons);
     });
 }
-
-// ─── Запуск ──────────────────────────────────────────────────────────────
 
 jQuery(() => {
     addSettingsPanel();
@@ -2316,14 +2225,12 @@ jQuery(() => {
     applyBodyClasses();
     watchThemeChanges();
 
-    // Номер сообщения: из заметки в окошке иконки или из самого сообщения в чате.
     const mesIndex = el => {
         const entry = $(el).closest('.dn-float-entry');
         return Number(entry.length ? entry.data('index') : $(el).closest('.mes').attr('mesid'));
     };
     const dividerIndex = el => Number($(el).closest('.dushnila-divider, .dn-sc').data('index'));
     const chapterIndex = el => Number($(el).closest('.dushnila-chapter, .dn-sc').data('index'));
-    // Переход к сообщению из большого окна: окно сначала закрываем, иначе чат не видно.
     const leaveStudio = el => { if ($(el).closest('.dushnila-studio').length) closeStudio(); };
 
     $(document).on('click', '.dushnila-mark', function () { markChapter(mesIndex(this)); });
@@ -2336,7 +2243,7 @@ jQuery(() => {
     $(document).on('click', '.dushnila-jump', function () {
         leaveStudio(this);
         jumpTo(mesIndex(this));
-        if (window.innerWidth < 700) closeFloatPanel(); // на телефоне окошко загораживает чат
+        if (window.innerWidth < 700) closeFloatPanel();
     });
     $(document).on('click', '.dushnila-rename', function () { markChapter(dividerIndex(this)); });
     $(document).on('click', '.dushnila-remove', function () { removeChapter(dividerIndex(this)); });
@@ -2347,7 +2254,6 @@ jQuery(() => {
     $(document).on('click', '.dushnila-canon-build', function () { buildCanon(chapterIndex(this)); });
     $(document).on('click', '.dushnila-canon-edit', function () { editCanon(chapterIndex(this)); });
 
-    // Наши кнопки-иконки нажимаются и с клавиатуры (Enter / пробел).
     $(document).on('click', '[data-dn-action]', function () { studioActions[this.dataset.dnAction]?.(); });
     $(document).on('input change', '[data-dn-key]', onControlChanged);
 
