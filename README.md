@@ -1,33 +1,31 @@
-# Well, Actually 🤓
+# Well, Actually ☝🏼🤓
 
-*In Russian: **Душнила**.*
+*Ака **Душнила**.*
 
 A [SillyTavern](https://github.com/SillyTavern/SillyTavern) extension for people who write stories and build worlds.
 It splits your story into chapters, assembles a manuscript and catches continuity slips: *"well, actually, her eyes were green in chapter one."*
 
-![Chapters in four looks](docs/looks-chapters.png)
 
 ## Features
 
-### 📖 Chapters & manuscript
+### Chapters & manuscript
 - Start a chapter at any message with the book button in the message menu (⋯).
 - Chapters show up in the chat like in a book: "Chapter II" and a title.
 - The table of contents shows word counts for each chapter. Click a chapter to jump to it.
 - **Manuscript export** to Markdown: chapter headings and clean text without swipes. You choose whether to include your own messages and whether to prefix lines with names.
 
-### 📜 Chapter canon
+### Chapter canon
 When a new chapter starts, the model writes a summary of the previous one and a list of established facts: names, looks, places, injuries, timeline, who knows what.
 You can open the canon and edit it by hand to add anything the model missed.
 
-### 👓 Continuity check
+### Continuity check
 New messages are checked against the canon of earlier chapters, the text of the current chapter and the character card.
 - Pick a mode: **manual** (the glasses button in the message menu) or **automatic** after every reply.
 - Notes go to a **floating icon**: drag it anywhere, it shows the number of messages with issues, and a click opens all notes. You can also show notes right under the message.
 - If a message is edited or swiped, its old note disappears on its own.
 
-![Floating icon and notes](docs/looks-float.png)
 
-### 🎨 Looks
+### Looks
 The extension dresses up to match your theme:
 
 | Look | Mood |
@@ -40,7 +38,7 @@ The extension dresses up to match your theme:
 
 In **Auto** mode it detects which theme is on and switches to match.
 
-### 🌐 Language
+### Language
 The interface follows SillyTavern's own language setting (**User Settings → UI Language**): Russian for Russian, English for everything else. SillyTavern reloads the page when you change the language, and the extension switches with it.
 The model always answers in the language your story is written in.
 
