@@ -1,4 +1,259 @@
-@import url('https://fonts.googleapis.com/css2?family=Tektur:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Press+Start+2P&family=Grenze+Gotisch:wght@500;700&family=Ruslan+Display&family=Playfair+Display:ital,wght@0,500;1,500;1,600&display=swap');
+@font-face {
+    font-family: "Grenze Gotisch";
+    font-style: normal;
+    font-weight: 500 700;
+    font-display: swap;
+    src: url("fonts/grenze-gotisch-500-700-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Grenze Gotisch";
+    font-style: normal;
+    font-weight: 500 700;
+    font-display: swap;
+    src: url("fonts/grenze-gotisch-500-700-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/ibm-plex-mono-400-cyrillic.woff2") format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/ibm-plex-mono-400-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/ibm-plex-mono-400-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("fonts/ibm-plex-mono-500-cyrillic.woff2") format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("fonts/ibm-plex-mono-500-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("fonts/ibm-plex-mono-500-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("fonts/ibm-plex-mono-700-cyrillic.woff2") format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("fonts/ibm-plex-mono-700-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("fonts/ibm-plex-mono-700-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "IBM Plex Sans";
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/ibm-plex-sans-400-italic-cyrillic.woff2") format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+    font-family: "IBM Plex Sans";
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/ibm-plex-sans-400-italic-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "IBM Plex Sans";
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/ibm-plex-sans-400-italic-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "IBM Plex Sans";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("fonts/ibm-plex-sans-400-600-cyrillic.woff2") format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+    font-family: "IBM Plex Sans";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("fonts/ibm-plex-sans-400-600-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "IBM Plex Sans";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("fonts/ibm-plex-sans-400-600-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Playfair Display";
+    font-style: italic;
+    font-weight: 500 600;
+    font-display: swap;
+    src: url("fonts/playfair-display-500-600-italic-cyrillic.woff2") format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+    font-family: "Playfair Display";
+    font-style: italic;
+    font-weight: 500 600;
+    font-display: swap;
+    src: url("fonts/playfair-display-500-600-italic-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Playfair Display";
+    font-style: italic;
+    font-weight: 500 600;
+    font-display: swap;
+    src: url("fonts/playfair-display-500-600-italic-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Playfair Display";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("fonts/playfair-display-500-cyrillic.woff2") format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+    font-family: "Playfair Display";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("fonts/playfair-display-500-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Playfair Display";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("fonts/playfair-display-500-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Press Start 2P";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/press-start-2p-400-cyrillic.woff2") format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+    font-family: "Press Start 2P";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/press-start-2p-400-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Press Start 2P";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/press-start-2p-400-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Ruslan Display";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/ruslan-display-400-cyrillic.woff2") format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+    font-family: "Ruslan Display";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/ruslan-display-400-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Ruslan Display";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/ruslan-display-400-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Tektur";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("fonts/tektur-400-600-cyrillic.woff2") format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+    font-family: "Tektur";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("fonts/tektur-400-600-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Tektur";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("fonts/tektur-400-600-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 :root {
     --dn-ico-book: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 19.5V5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2 1.5 1.5 0 0 0 1.5 1.5H19%22/%3E%3Cpath d=%22M12.5 3v7.2l2-1.6 2 1.6V3%22/%3E%3C/svg%3E");
@@ -12,6 +267,10 @@
     --dn-ico-mend: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3.8 20.2L14.6 9.4%22/%3E%3Cpath d=%22M13 7.8l3.2 3.2%22/%3E%3Cpath d=%22M18.5 2.8Q18.9 5.1 21.2 5.5Q18.9 5.9 18.5 8.2Q18.1 5.9 15.8 5.5Q18.1 5.1 18.5 2.8Z%22 fill=%22%23000%22 stroke=%22none%22/%3E%3Cpath d=%22M8.5 3.6v2.6M7.2 4.9h2.6%22/%3E%3C/svg%3E");
     --dn-ico-bubble: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 4.8h14a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-8.2L6 20v-3.6H5a2 2 0 0 1-2-2V6.8a2 2 0 0 1 2-2z%22/%3E%3Cpath d=%22M8 10.6h.01M12 10.6h.01M16 10.6h.01%22 stroke-width=%222.4%22/%3E%3C/svg%3E");
     --dn-ico-spark: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 2.5Q12.9 11.1 21.5 12Q12.9 12.9 12 21.5Q11.1 12.9 2.5 12Q11.1 11.1 12 2.5Z%22 fill=%22%23000%22 stroke=%22none%22/%3E%3C/svg%3E");
+    --dn-ico-lore: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3.5 6c2.8-1.2 5.6-1.1 8.5.9 2.9-2 5.7-2.1 8.5-.9v12.5c-2.8-1.2-5.6-1.1-8.5.9-2.9-2-5.7-2.1-8.5-.9z%22/%3E%3Cpath d=%22M12 6.9v12.4%22/%3E%3Cpath fill=%22%23000%22 stroke=%22none%22 d=%22M17 2.2l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z%22/%3E%3C/svg%3E");
+    --dn-ico-check: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 12.8l4.4 4.4L19 7.6%22/%3E%3C/svg%3E");
+    --dn-ico-target: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 4.5v3M12 16.5v3M4.5 12h3M16.5 12h3%22/%3E%3Cpath d=%22M7 4.5H4.5V7M17 4.5h2.5V7M7 19.5H4.5V17M17 19.5h2.5V17%22/%3E%3Cpath fill=%22%23000%22 stroke=%22none%22 d=%22M10.6 10.6h2.8v2.8h-2.8z%22/%3E%3C/svg%3E");
+    --dn-ico-stop: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath fill=%22%23000%22 stroke=%22none%22 d=%22M6.5 6.5h11v11h-11z%22/%3E%3C/svg%3E");
 }
 
 :root {
@@ -106,6 +365,10 @@ body.dn-mode-dark {
 .dn-ico-jump     { --dn-i: var(--dn-ico-jump); }
 .dn-ico-mend     { --dn-i: var(--dn-ico-mend); }
 .dn-ico-bubble   { --dn-i: var(--dn-ico-bubble); }
+.dn-ico-lore     { --dn-i: var(--dn-ico-lore); }
+.dn-ico-check    { --dn-i: var(--dn-ico-check); }
+.dn-ico-target   { --dn-i: var(--dn-ico-target); }
+.dn-ico-stop     { --dn-i: var(--dn-ico-stop); }
 
 .dn-hearts {
     display: inline-flex;
@@ -175,21 +438,10 @@ body.dn-mode-dark .dn-fab .dn-moth {
     50%      { opacity: 0.35; }
 }
 
-.mes_button.dushnila-mark::before,
-.mes_button.dushnila-check-btn::before {
-    content: "";
-    display: inline-block;
-    vertical-align: -0.12em;
-    background-color: currentColor;
-    -webkit-mask: var(--dn-i) center / contain no-repeat;
-    mask: var(--dn-i) center / contain no-repeat;
-}
-.mes_button.dushnila-mark      { --dn-i: var(--dn-ico-book); }
-.mes_button.dushnila-check-btn { --dn-i: var(--dn-ico-glasses); }
-.mes_button.dushnila-mark::before      { width: 1.15em; height: 1.15em; }
-.mes_button.dushnila-check-btn::before { width: 1.3em; height: 1.3em; }
-body.dushnila-check-off :is(.dushnila-check-btn, .dn-needs-check, .dn-fab-settings) { display: none !important; }
-body.dushnila-notes-inline .dn-fab-settings { display: none; }
+body.dushnila-check-off .dn-needs-check { display: none !important; }
+.dn-batch-only { display: none; }
+body.dushnila-batch .dn-batch-only { display: block; }
+body.dushnila-batch .dn-not-batch { display: none; }
 
 .dn-wand-item .extensionsMenuExtensionButton .dn-moth {
     width: 20px;
@@ -215,6 +467,10 @@ body.dushnila-notes-inline .dn-fab-settings { display: none; }
     border-color: var(--dn-ink);
     color: var(--dn-ink);
     outline: none;
+}
+.dn-act.dn-has-lore {
+    background-color: var(--dn-pink);
+    color: var(--dn-pink-ink);
 }
 .dn-act.dn-busy {
     color: var(--dn-pink-2);
@@ -592,13 +848,19 @@ body.dn-lang-ru .dn-canon::before {
 .dushnila-ok:focus-within .dn-check-actions {
     opacity: 1;
 }
-.dushnila-pending .dn-ico {
+.dushnila-pending .dn-check-body > .dn-ico {
     color: var(--dn-pink-2);
     animation: dn-flicker 1s steps(2) infinite;
 }
-.dushnila-pending .dn-check-body::after {
+.dushnila-pending .dn-check-body > span:not(.dn-stop)::after {
     content: "_";
+    margin-left: 0.15em;
     animation: dn-flicker 0.8s steps(2) infinite;
+}
+.dushnila-pending .dn-stop {
+    margin-left: 0.3em;
+    padding: 0.15em 0.65em;
+    font-size: 0.64rem;
 }
 
 .dn-fab {
@@ -732,8 +994,7 @@ body.dn-lang-ru .dn-canon::before {
     padding-bottom: 0.55em;
     border-bottom: 1px dashed var(--dn-line);
 }
-.dn-float-body .dn-empty,
-.dn-float-busy {
+.dn-float-body .dn-empty {
     margin-top: 0.6em;
 }
 .dn-float-busy {
@@ -749,6 +1010,210 @@ body.dn-lang-ru .dn-canon::before {
 .dn-float-busy .dn-ico {
     color: var(--dn-pink-2);
     animation: dn-flicker 1s steps(2) infinite;
+}
+.dn-float-busy > span:not(.dn-stop) {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dn-stop {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    flex: none;
+    margin-left: auto;
+    padding: 0.28em 0.8em;
+    border: 1.5px solid var(--dn-ink);
+    border-radius: 999px;
+    background: var(--dn-pink);
+    font-family: var(--dn-f-mono);
+    font-weight: 500;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dn-pink-ink);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color .15s ease, color .15s ease;
+}
+.dn-stop .dn-ico {
+    color: inherit;
+    animation: none;
+}
+.dn-stop:hover,
+.dn-stop:focus-visible {
+    background: var(--dn-ink);
+    color: var(--dn-bg);
+    outline: none;
+}
+.dn-head-busy {
+    display: inline-flex;
+    margin-left: auto;
+}
+.dn-head-busy .dn-ico {
+    color: var(--dn-pink-2);
+    animation: dn-flicker 1s steps(2) infinite;
+}
+.dn-check-head .dn-stop {
+    margin-left: 0;
+    padding: 0.2em 0.7em;
+    font-size: 0.66rem;
+}
+.dn-check-head .dn-stop + .dn-check-actions {
+    margin-left: 0.15em;
+}
+.dn-studio-busy:empty {
+    display: none;
+}
+.dn-studio-busy .dn-float-busy {
+    justify-content: center;
+    width: min(420px, 100%);
+    margin: 0.7em auto 0;
+}
+.dn-studio-busy .dn-float-busy > span:not(.dn-stop) {
+    flex: 0 1 auto;
+}
+.dn-studio-busy .dn-stop {
+    margin-left: 0.4em;
+}
+
+.dn-deck {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45em;
+    margin-top: 0.7em;
+}
+.dn-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    min-width: 0;
+    padding: 0.45em 0.7em;
+    border: 1.5px solid var(--dn-ink);
+    border-radius: 999px;
+    background: var(--dn-card);
+    font-family: var(--dn-f-mono);
+    font-weight: 500;
+    font-size: 0.74rem;
+    letter-spacing: 0.01em;
+    color: var(--dn-ink);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color .15s ease, color .15s ease;
+}
+.dn-chip > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dn-chip .dn-ico {
+    flex: none;
+}
+.dn-chip:hover,
+.dn-chip:focus-visible {
+    background: var(--dn-ink);
+    color: var(--dn-bg);
+    outline: none;
+}
+.dn-chip[data-dn-action="studio"] {
+    background: var(--dn-pink);
+    color: var(--dn-pink-ink);
+}
+.dn-chip[data-dn-action="studio"]:hover,
+.dn-chip[data-dn-action="studio"]:focus-visible {
+    background: var(--dn-ink);
+    color: var(--dn-bg);
+}
+
+.dn-issues li {
+    padding-right: 1.9em;
+}
+.dn-li-actions {
+    position: absolute;
+    top: -0.1em;
+    right: 0;
+    opacity: 0.5;
+    transition: opacity .15s ease;
+}
+.dn-issues li:hover .dn-li-actions,
+.dn-li-actions:focus-within {
+    opacity: 1;
+}
+.dn-li-actions .dn-act {
+    width: 1.55em;
+    height: 1.55em;
+}
+@media (hover: none) {
+    .dn-li-actions {
+        opacity: 0.7;
+    }
+}
+
+body.dn-picking #chat .mes {
+    cursor: crosshair;
+}
+body.dn-picking #chat .mes:hover {
+    outline: 2px dashed var(--dn-ink);
+    outline-offset: -2px;
+    background-color: color-mix(in srgb, var(--dn-pink) 22%, transparent);
+}
+body.dn-picking #chat .mes * {
+    cursor: crosshair;
+}
+.dn-pick-banner {
+    position: fixed;
+    top: calc(var(--topBarBlockSize, 40px) + 10px);
+    left: 50%;
+    z-index: 3500;
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    max-width: calc(100vw - 24px);
+    padding: 0.45em 0.55em 0.45em 0.95em;
+    transform: translateX(-50%);
+    border: 1.5px solid var(--dn-ink);
+    border-radius: 999px;
+    background: var(--dn-bg);
+    box-shadow: var(--dn-shadow);
+    font-family: var(--dn-f-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    color: var(--dn-ink);
+    animation: dn-drop .2s ease-out;
+}
+.dn-pick-banner > .dn-ico {
+    flex: none;
+    color: var(--dn-pink-2);
+    animation: dn-flicker 1s steps(2) infinite;
+}
+.dn-pick-banner > span:not(.dn-pick-cancel) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dn-pick-cancel {
+    flex: none;
+    padding: 0.2em 0.75em;
+    border: 1.5px solid var(--dn-ink);
+    border-radius: 999px;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+.dn-pick-cancel:hover,
+.dn-pick-cancel:focus-visible {
+    background: var(--dn-ink);
+    color: var(--dn-bg);
+    outline: none;
+}
+@keyframes dn-drop {
+    from { opacity: 0; transform: translate(-50%, -6px); }
+    to   { opacity: 1; transform: translate(-50%, 0); }
 }
 .dn-float-entry {
     margin-top: 0.75em;
@@ -1469,6 +1934,14 @@ body.dn-lang-ru .dn-canon::before {
 }
 
 @media (max-width: 560px) {
+    .dn-pick-banner {
+        width: max-content;
+        border-radius: 18px;
+    }
+    .dn-pick-banner > span:not(.dn-pick-cancel) {
+        white-space: normal;
+        line-height: 1.35;
+    }
     .dn-studio-title {
         font-size: 1.65rem;
         white-space: nowrap;
@@ -1521,7 +1994,9 @@ body.dn-lang-ru .dn-canon::before {
     .dn-fab .dn-moth,
     .dushnila-flash,
     .dn-progress.is-indeterminate i,
-    :is(.dushnila-pending, .dn-float-busy, .dn-act.dn-busy, .dn-scan-button.is-running, .dn-split-button.is-busy) .dn-ico,
+    .dushnila-pending .dn-check-body > span::after,
+    :is(.dushnila-pending, .dn-float-busy, .dn-head-busy, .dn-act.dn-busy, .dn-scan-button.is-running, .dn-split-button.is-busy, .dn-pick-banner) .dn-ico,
+    .dn-pick-banner,
     .dn-act.dn-busy {
         animation: none !important;
     }

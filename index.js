@@ -27,6 +27,10 @@ const defaultSettings = {
     exportUserMessages: true,
     exportNames: false,
     exportHidden: false,
+    useLore: true,
+    loreAuto: false,
+    loreTarget: '',
+    batchSize: 5,
 };
 
 const ctx = () => SillyTavern.getContext();
@@ -83,7 +87,7 @@ const STRINGS = {
         close: 'Закрыть',
         rename: 'Переименовать',
         removeChapter: 'Убрать главу',
-        tocEmpty: icon => `Глав пока нет. Откройте меню сообщения (⋯) и нажмите ${icon}, чтобы начать первую.`,
+        tocEmpty: icon => `Глав пока нет. Нажми на мотылька, выбери ${icon} «Новая глава…» и укажи сообщение, с которого она начнётся.`,
         canonBusy: 'Составляется канон…',
         openCanon: 'Открыть канон',
         rebuildCanon: 'Составить канон заново',
@@ -105,11 +109,9 @@ const STRINGS = {
         manuscript: 'Рукопись',
         chatEmpty: 'Чат пуст — экспортировать нечего.',
         manuscriptSaved: 'Рукопись сохранена',
-        markButton: 'Начать главу здесь',
-        checkButton: 'Душнила, проверь!',
+        contents: 'Содержание',
         studio: {
             open: 'Открыть окно Душнилы',
-            stats: (chapters, words, issues) => `${chapters} ${ruPlural(chapters, 'глава', 'главы', 'глав')} · ${formatNumber(words)} ${ruPlural(words, 'слово', 'слова', 'слов')} · ${issues}`,
             noChat: 'чат не открыт',
             actCheck: 'Проверить последний ответ',
             actChapter: 'Глава с последнего сообщения',
@@ -147,6 +149,8 @@ const STRINGS = {
             format: 'Формат',
             formatMd: 'Markdown (.md)',
             formatTxt: 'Обычный текст (.txt)',
+            formatEpub: 'Электронная книга (.epub)',
+            formatDocx: 'Word (.docx)',
             copy: 'Скопировать текст',
             copied: 'Рукопись скопирована',
             scanButton: 'Проверить всю историю',
@@ -195,15 +199,49 @@ const STRINGS = {
         remindQueued: 'В следующем ответе модель получит скрытое OOC-напоминание.',
         reminderPending: n => `Скрытое напоминание для следующего ответа: ${n} ${ruPlural(n, 'факт', 'факта', 'фактов')}`,
         reminderCancel: 'Отменить напоминание',
-        noNotes: 'Нестыковок нет — канон в безопасности.',
         profileMissing: 'Профиль подключения не найден — выбери другой в настройках Душнилы.',
+        stop: 'Стоп',
+        stopTitle: 'Остановить запросы Душнилы',
+        stopped: 'Остановлено: запросы к модели прерваны.',
+        busyLine: 'Душнила думает…',
+        notIssue: 'Это не ляп',
+        notIssueSaved: 'Запомнила: это не ляп. Больше не буду к этому придираться.',
+        notIssuePrefix: 'Не ляп (так задумано): ',
+        fabOpen: 'Окно Душнилы',
+        deckCheck: 'Проверить ответ',
+        pickCheck: 'Выбрать ответ…',
+        pickChapter: 'Новая глава…',
+        pickBannerCheck: 'Выбери сообщение для проверки',
+        pickBannerChapter: 'Выбери, где начнётся глава',
+        pickCancel: 'Отмена',
+        lore: {
+            source: 'Лорбуки чата (подходящие записи)',
+            section: 'Лорбук',
+            target: 'Куда складывать канон',
+            chatBook: 'Лорбук чата (создам, если нет)',
+            auto: 'Сразу складывать канон глав в лорбук',
+            hint: 'Канон ложится в лорбук записью, которая всегда в контексте: основная модель сама помнит факты, и ляпов становится меньше.',
+            button: 'Положить канон в лорбук',
+            update: 'Обновить канон в лорбуке',
+            all: 'Отправить все каноны в лорбук',
+            done: (title, book) => `Канон главы «${title}» — в лорбуке «${book}»`,
+            doneAll: (n, book) => `В лорбук «${book}» отправлено канонов: ${n}`,
+            failed: error => `Не получилось записать в лорбук: ${error}`,
+            noCanon: 'У этой главы пока нет канона.',
+            none: 'Нет ни одного канона — нечего отправлять.',
+            noChat: 'Откройте чат.',
+            bookName: name => `Душнила — ${name}`,
+        },
         settings: {
             contents: 'Оглавление',
             autoCanon: 'Составлять канон главы, когда начинается следующая',
             check: 'Проверка на нестыковки',
             modeOff: 'Выключена',
-            modeManual: 'По кнопке в меню сообщения',
+            modeManual: 'Вручную, по кнопке',
             modeAuto: 'Автоматически после каждого ответа',
+            modeBatch: 'Пачкой, раз в N ответов',
+            batchSize: 'Пачка: проверять каждые N ответов',
+            batchHint: 'Несколько ответов проверяются одним запросом — заметно дешевле, чем после каждого.',
             checkHint: 'Каждая проверка — отдельный запрос к модели.',
             noteFloat: 'Заметки — в летающей иконке',
             noteInline: 'Заметки — под сообщением',
@@ -225,7 +263,7 @@ const STRINGS = {
             fabSize: 'Размер',
             fabOpacity: 'Прозрачность в покое',
             fabReset: 'Вернуть иконку на место',
-            more: 'Больше настроек — в окне Душнилы (волшебная палочка)',
+            more: 'Все настройки — в окне Душнилы. Ещё оно открывается из волшебной палочки у поля ввода.',
         },
     },
     en: {
@@ -258,7 +296,7 @@ const STRINGS = {
         close: 'Close',
         rename: 'Rename',
         removeChapter: 'Remove chapter',
-        tocEmpty: icon => `No chapters yet. Open a message’s menu (⋯) and press ${icon} to start the first one.`,
+        tocEmpty: icon => `No chapters yet. Tap the moth, choose ${icon} “New chapter…” and pick the message where it starts.`,
         canonBusy: 'Building the canon…',
         openCanon: 'Open canon',
         rebuildCanon: 'Rebuild canon',
@@ -280,11 +318,9 @@ const STRINGS = {
         manuscript: 'Manuscript',
         chatEmpty: 'The chat is empty — nothing to export.',
         manuscriptSaved: 'Manuscript saved',
-        markButton: 'Start a chapter here',
-        checkButton: 'Well, actually? Check this message',
+        contents: 'Contents',
         studio: {
             open: 'Open the Well, Actually window',
-            stats: (chapters, words, issues) => `${chapters} ${enPlural(chapters, 'chapter', 'chapters')} · ${formatNumber(words)} ${enPlural(words, 'word', 'words')} · ${issues}`,
             noChat: 'no chat open',
             actCheck: 'Check the last reply',
             actChapter: 'Chapter at the last message',
@@ -322,6 +358,8 @@ const STRINGS = {
             format: 'Format',
             formatMd: 'Markdown (.md)',
             formatTxt: 'Plain text (.txt)',
+            formatEpub: 'E-book (.epub)',
+            formatDocx: 'Word (.docx)',
             copy: 'Copy text',
             copied: 'Manuscript copied',
             scanButton: 'Check the whole story',
@@ -370,15 +408,49 @@ const STRINGS = {
         remindQueued: 'The next reply will get a hidden OOC reminder.',
         reminderPending: n => `Hidden reminder for the next reply: ${n} ${enPlural(n, 'fact', 'facts')}`,
         reminderCancel: 'Cancel reminder',
-        noNotes: 'No issues — the canon is safe.',
         profileMissing: 'Connection profile not found — pick another one in the Well, Actually settings.',
+        stop: 'Stop',
+        stopTitle: 'Stop Well, Actually requests',
+        stopped: 'Stopped: requests to the model were cancelled.',
+        busyLine: 'Thinking…',
+        notIssue: 'Not a mistake',
+        notIssueSaved: 'Got it: not a mistake. I won’t flag it again.',
+        notIssuePrefix: 'Not a mistake (intentional): ',
+        fabOpen: 'Open the window',
+        deckCheck: 'Check last reply',
+        pickCheck: 'Check a reply…',
+        pickChapter: 'New chapter…',
+        pickBannerCheck: 'Pick the message to check',
+        pickBannerChapter: 'Pick where the chapter starts',
+        pickCancel: 'Cancel',
+        lore: {
+            source: 'Chat lorebooks (matching entries)',
+            section: 'Lorebook',
+            target: 'Where canons go',
+            chatBook: 'Chat lorebook (created if missing)',
+            auto: 'Put chapter canons into the lorebook automatically',
+            hint: 'The canon goes into the lorebook as an always-on entry, so the main model remembers the facts itself and slips less.',
+            button: 'Put the canon into the lorebook',
+            update: 'Update the canon in the lorebook',
+            all: 'Send all canons to the lorebook',
+            done: (title, book) => `Canon for “${title}” is in the lorebook “${book}”`,
+            doneAll: (n, book) => `Canons sent to the lorebook “${book}”: ${n}`,
+            failed: error => `Couldn’t write to the lorebook: ${error}`,
+            noCanon: 'This chapter has no canon yet.',
+            none: 'There are no canons to send yet.',
+            noChat: 'Open a chat first.',
+            bookName: name => `Well, Actually — ${name}`,
+        },
         settings: {
             contents: 'Contents',
             autoCanon: 'Build a chapter’s canon when the next chapter begins',
             check: 'Continuity check',
             modeOff: 'Off',
-            modeManual: 'With a button in the message menu',
+            modeManual: 'Manually, with a button',
             modeAuto: 'Automatically after every reply',
+            modeBatch: 'In batches, every N replies',
+            batchSize: 'Batch: check every N replies',
+            batchHint: 'Several replies are checked in one request, which costs far less than checking after each one.',
             checkHint: 'Every check is a separate request to the model.',
             noteFloat: 'Notes in a floating icon',
             noteInline: 'Notes under the message',
@@ -400,7 +472,7 @@ const STRINGS = {
             fabSize: 'Size',
             fabOpacity: 'Opacity when idle',
             fabReset: 'Put the icon back in its corner',
-            more: 'More options live in the Well, Actually window (magic wand)',
+            more: 'All settings live in the window. It also opens from the magic wand menu next to the chat input.',
         },
     },
 };
@@ -524,7 +596,7 @@ function cheer() {
 }
 
 function currentMood() {
-    if (busyCheck.size || scan.running || splitting || busyCanon.size || busyFix.size) return 'think';
+    if (isBusy()) return 'think';
     if (Date.now() < okUntil) return 'ok';
     return collectNotes().length ? 'alert' : 'idle';
 }
@@ -596,17 +668,59 @@ async function askModel(systemPrompt, prompt, responseLength) {
     return stripReasoning(await requestModel(systemPrompt, prompt, responseLength));
 }
 
+class Stopped extends Error {
+    constructor() {
+        super(T.stopped);
+        this.name = 'Stopped';
+    }
+}
+const isStopped = error => error?.name === 'Stopped';
+const running = new Set();
+let stopEpoch = 0;
+
 async function requestModel(systemPrompt, prompt, responseLength) {
     const profileId = getSettings().profileId;
-    if (!profileId) return ctx().generateRaw({ systemPrompt, prompt, responseLength });
+    const controller = new AbortController();
+    const entry = { controller, raw: !profileId };
+    const aborted = new Promise((_, reject) => {
+        controller.signal.addEventListener('abort', () => reject(new Stopped()), { once: true });
+    });
+    running.add(entry);
+    try {
+        const request = profileId
+            ? sendToProfile(profileId, systemPrompt, prompt, responseLength, controller.signal)
+            : ctx().generateRaw({ systemPrompt, prompt, responseLength });
+        request.catch(() => { });
+        return await Promise.race([request, aborted]);
+    } finally {
+        running.delete(entry);
+    }
+}
 
+async function sendToProfile(profileId, systemPrompt, prompt, responseLength, signal) {
     const service = connectionManager();
     if (!service || !availableProfiles().some(p => p.id === profileId)) throw new Error(T.profileMissing);
     const result = await service.sendRequest(profileId, [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: prompt },
-    ], responseLength, { stream: false, extractData: true, includePreset: true, includeInstruct: true });
+    ], responseLength, { stream: false, signal, extractData: true, includePreset: true, includeInstruct: true });
     return typeof result === 'string' ? result : result?.content ?? '';
+}
+
+function isBusy() {
+    return running.size > 0 || busyCheck.size > 0 || scan.running || splitting || busyCanon.size > 0 || busyFix.size > 0;
+}
+
+function stopAll() {
+    if (!isBusy()) return;
+    stopEpoch++;
+    const scanning = scan.running;
+    if (scanning) scan.abort = true;
+    const raw = [...running].some(entry => entry.raw);
+    for (const entry of running) entry.controller.abort();
+    if (raw) ctx().eventSource.emit(ctx().eventTypes.GENERATION_STOPPED);
+    if (!scanning) toastr.info(T.stopped);
+    refresh();
 }
 
 function getChapters() {
@@ -614,7 +728,7 @@ function getChapters() {
     const chapters = [];
     chat.forEach((message, index) => {
         const mark = message?.extra?.dushnila;
-        if (mark) chapters.push({ index, title: mark.title, canon: mark.canon });
+        if (mark) chapters.push({ index, title: mark.title, canon: mark.canon, lore: mark.lore });
     });
     chapters.forEach((chapter, n) => {
         chapter.number = n + 1;
@@ -649,6 +763,7 @@ async function markChapter(index) {
     message.extra.dushnila = { ...existing, title: title.trim() };
     await saveChat();
     refresh();
+    if (existing?.lore) syncLore(index);
 
     const previous = chapters.filter(c => c.index < index).pop();
     if (!existing && previous && !previous.canon && getSettings().autoCanon) {
@@ -667,9 +782,11 @@ async function removeChapter(index) {
     );
     if (!ok) return;
 
+    const lore = mark.lore;
     delete chat[index].extra.dushnila;
     await saveChat();
     refresh();
+    await removeLoreEntry(lore);
 }
 
 function jumpTo(index) {
@@ -683,12 +800,18 @@ function jumpTo(index) {
     setTimeout(() => el.classList.remove('dushnila-flash'), 1500);
 }
 
-const SPLIT_SYSTEM = 'You are an experienced fiction editor who divides stories into chapters.';
+const SPLIT_SYSTEM = 'You are an experienced fiction editor who divides stories into chapters, the way a novel is divided.';
 
-const SPLIT_PROMPT = `Below is a story as numbered messages; long messages are shortened with "…". Split it into chapters by plot and meaning.
-For each chapter give the number of the message where it starts and a short, evocative title in the same language as the story (no "Chapter N", no quotes).
-Answer only with lines in this format and nothing else:
-#<message number> | <title>`;
+const SPLIT_PROMPT = `TASK: below is a story as numbered messages (long messages are shortened with "…"). Split it into chapters by plot and meaning.
+Rules:
+- A chapter starts where a new scene, day, place or story arc begins, not in the middle of a conversation or an action.
+- A chapter usually spans several messages; avoid one-message chapters.
+- Titles are short (1-5 words) and evocative, in the same language as the story. No "Chapter N", no numbering, no quotes.
+Answer only with lines in this format, one line per chapter, and nothing else:
+#<message number> | <title>
+Example:
+#0 | Ashes at Dawn
+#12 | The Long Road`;
 
 const SPLIT_LENGTH_PROMPT = {
     short: 'Prefer shorter chapters: start a new one at every clear change of scene.',
@@ -792,6 +915,7 @@ async function suggestChapters() {
             }
         }
     } catch (error) {
+        if (isStopped(error)) return;
         console.error(LOG, 'split', error);
         toastr.error(W.splitFailed(errorText(error)));
         return;
@@ -860,13 +984,15 @@ async function reviewSplit(proposals, replace, existing) {
     if (form.find('[data-split-canons]').prop('checked')) buildMissingCanons();
 }
 
-const CANON_SYSTEM = 'You are a meticulous continuity editor for a work of fiction.';
+const CANON_SYSTEM = 'You are a meticulous continuity editor for a work of fiction. You write down exactly what the text establishes, nothing more.';
 
-const CANON_PROMPT = `Below is one chapter of a story. Write:
-1) a short summary of the chapter (3-6 sentences);
-2) a list of concrete established facts that later chapters must stay consistent with: names, appearance, ages, relationships, locations, possessions, injuries, timeline, rules of the world, who knows what. Only facts stated in the text, no guesses. One fact per line, starting with "- ".
+const CANON_PROMPT = `TASK: read one chapter of a story and write its canon: the facts that later chapters must stay consistent with.
 
-Write the summary and facts in the same language as the chapter, but keep the headings "SUMMARY:" and "FACTS:" exactly as shown. Plain text only, no markdown formatting. Use exactly this format and nothing else:
+1) SUMMARY: 3-6 sentences about what happens in the chapter.
+2) FACTS: concrete facts established in this chapter, one per line, starting with "- ". When present, include: names and how characters are called; appearance (eyes, hair, scars, clothes that matter); ages; relationships and how they changed; where each character is at the end of the chapter; travel times and distances; things gained or lost; injuries and their state; dates, days and the order of events; rules of the world; who knows which secret.
+Be specific: "Mira has green eyes", not "Mira's appearance is described". When something changes, write the state at the END of the chapter ("Mira lost her sword in the river"). Only what the text states: no guesses, no interpretation. At most 25 facts, the most important first.
+
+Write the summary and facts in the same language as the chapter, but keep the headings "SUMMARY:" and "FACTS:" exactly as shown. Plain text only, no markdown. Use exactly this format and nothing else:
 SUMMARY:
 <summary>
 FACTS:
@@ -909,7 +1035,9 @@ async function buildCanon(index) {
         mark.canon = canon;
         await ctx().saveChat();
         toastr.success(T.canonReady(chapter.title));
+        await syncLore(index);
     } catch (error) {
+        if (isStopped(error)) return;
         console.error(LOG, 'canon', error);
         toastr.error(T.canonFailed(errorText(error)));
     } finally {
@@ -945,9 +1073,125 @@ async function editCanon(index) {
     mark.canon = { summary: summaryField.value.trim(), facts: factsField.value.trim() };
     await saveChat();
     refresh();
+    await syncLore(index);
 }
 
-const CHECK_SYSTEM = 'You are "Well, Actually", a pedantic but fair continuity checker for a work of fiction.';
+const loreEntryComment = chapter => `✦ ${T.name} · ${T.chapterHeading(chapter.number, chapter.title)}`;
+
+function newLoreEntry(uid) {
+    return {
+        uid, key: [], keysecondary: [], comment: '', content: '',
+        constant: true, vectorized: false, selective: false, selectiveLogic: 0, addMemo: true,
+        order: 100, position: 0, disable: false, ignoreBudget: false,
+        excludeRecursion: true, preventRecursion: true,
+        matchPersonaDescription: false, matchCharacterDescription: false, matchCharacterPersonality: false,
+        matchCharacterDepthPrompt: false, matchScenario: false, matchCreatorNotes: false,
+        delayUntilRecursion: 0, probability: 100, useProbability: true, depth: 4,
+        outletName: '', group: '', groupOverride: false, groupWeight: 100,
+        scanDepth: null, caseSensitive: null, matchWholeWords: null, useGroupScoring: null,
+        automationId: '', role: 0, sticky: null, cooldown: null, delay: null, triggers: [],
+        displayIndex: uid,
+    };
+}
+
+async function resolveLoreBook() {
+    const c = ctx();
+    const names = c.getWorldInfoNames?.() ?? [];
+    const target = getSettings().loreTarget;
+    if (target && names.includes(target)) return target;
+    const current = c.chatMetadata?.world_info;
+    if (current && names.includes(current)) return current;
+
+    const base = T.lore.bookName(c.name2 || c.getCurrentChatId() || T.manuscript).replace(/[\\/:*?"<>|]/g, '_');
+    let name = base;
+    for (let n = 2; names.includes(name); n++) name = `${base} ${n}`;
+    await c.saveWorldInfo(name, { entries: {} }, true);
+    await c.updateWorldInfoList?.();
+    c.chatMetadata.world_info = name;
+    await c.saveMetadata();
+    $('.chat_lorebook_button').addClass('world_set');
+    return name;
+}
+
+async function exportCanonToLore(index, { quiet = false } = {}) {
+    const c = ctx();
+    if (!c.getCurrentChatId()) return null;
+    const chapter = getChapters().find(ch => ch.index === index);
+    const mark = c.chat[index]?.extra?.dushnila;
+    if (!chapter || !mark) return null;
+    if (!chapter.canon?.summary && !chapter.canon?.facts) {
+        if (!quiet) toastr.info(T.lore.noCanon);
+        return null;
+    }
+    try {
+        const names = c.getWorldInfoNames?.() ?? [];
+        const book = mark.lore?.book && names.includes(mark.lore.book) ? mark.lore.book : await resolveLoreBook();
+        const data = await c.loadWorldInfo(book) ?? { entries: {} };
+        data.entries ??= {};
+        let uid = mark.lore?.book === book ? mark.lore.uid : undefined;
+        if (uid === undefined || !data.entries[uid]) {
+            const same = Object.values(data.entries).find(e => e.comment === loreEntryComment(chapter));
+            uid = same ? same.uid : Math.max(-1, ...Object.keys(data.entries).map(Number).filter(Number.isFinite)) + 1;
+        }
+        const heading = T.chapterHeading(chapter.number, chapter.title);
+        data.entries[uid] = {
+            ...(data.entries[uid] ?? newLoreEntry(uid)),
+            uid,
+            comment: loreEntryComment(chapter),
+            content: [heading, chapter.canon.summary, chapter.canon.facts].filter(Boolean).join('\n'),
+            order: data.entries[uid]?.order ?? 100 + chapter.number,
+        };
+        await c.saveWorldInfo(book, data, true);
+        c.reloadWorldInfoEditor?.(book, false);
+        mark.lore = { book, uid };
+        await c.saveChat();
+        if (!quiet) toastr.success(T.lore.done(chapter.title, book));
+        refresh();
+        return book;
+    } catch (error) {
+        console.error(LOG, 'lore', error);
+        toastr.error(T.lore.failed(errorText(error)));
+        return null;
+    }
+}
+
+async function removeLoreEntry(lore) {
+    const c = ctx();
+    if (!lore?.book || !(c.getWorldInfoNames?.() ?? []).includes(lore.book)) return;
+    try {
+        const data = await c.loadWorldInfo(lore.book);
+        const entry = data?.entries?.[lore.uid];
+        if (!entry || !LORE_MARKERS.some(marker => String(entry.comment ?? '').startsWith(marker))) return;
+        delete data.entries[lore.uid];
+        await c.saveWorldInfo(lore.book, data, true);
+        c.reloadWorldInfoEditor?.(lore.book, false);
+    } catch (error) {
+        console.error(LOG, 'lore', error);
+    }
+}
+
+async function exportAllCanons() {
+    const chapters = getChapters().filter(ch => ch.canon?.summary || ch.canon?.facts);
+    if (!chapters.length) {
+        toastr.info(T.lore.none);
+        return;
+    }
+    let book = null, count = 0;
+    for (const chapter of chapters) {
+        const result = await exportCanonToLore(chapter.index, { quiet: true });
+        if (!result) break;
+        book = result;
+        count++;
+    }
+    if (count) toastr.success(T.lore.doneAll(count, book));
+}
+
+async function syncLore(index) {
+    const mark = ctx().chat[index]?.extra?.dushnila;
+    if (mark && (getSettings().loreAuto || mark.lore)) await exportCanonToLore(index, { quiet: true });
+}
+
+const CHECK_SYSTEM = 'You are "Well, Actually", a continuity editor for a work of fiction. You catch places where new text contradicts facts the story has already established. You are precise and fair: you report real contradictions only, never guesses, style notes or plot suggestions.';
 
 const TOPICS = ['appearance', 'identity', 'relationships', 'places', 'items', 'timeline', 'world', 'knowledge'];
 
@@ -964,7 +1208,7 @@ const TOPIC_PROMPT = {
 
 const STRICTNESS_PROMPT = {
     gentle: 'Be lenient: report only glaring contradictions that any attentive reader would notice.',
-    normal: 'Report only clear contradictions with facts established earlier.',
+    normal: 'Report clear contradictions with facts established earlier.',
     pedantic: 'Be pedantic: also report small inconsistencies in details, numbers, dates and the order of events, as long as they really contradict something established earlier.',
 };
 
@@ -972,50 +1216,117 @@ function checkRules() {
     const settings = getSettings();
     const chosen = TOPICS.filter(topic => settings.topics[topic]);
     const topics = (chosen.length ? chosen : TOPICS).map(topic => TOPIC_PROMPT[topic]).join(', ');
-    return `${STRICTNESS_PROMPT[settings.strictness] ?? STRICTNESS_PROMPT.normal}
-Only look at these kinds of facts: ${topics}.
-Facts in the WORLD NOTES are always true, even if the story never mentions them.
-Do NOT report: style issues, new information that does not conflict with anything, deliberate plot twists, lies told by characters, or changes the text itself explains.`;
+    return `WHAT COUNTS: a statement that cannot be true at the same time as an established fact. For example: eye colour changed, a dead character speaks, a wound vanished without healing, a three-day journey suddenly took a week, a character knows a secret nobody told them.
+${STRICTNESS_PROMPT[settings.strictness] ?? STRICTNESS_PROMPT.normal}
+Check only these kinds of facts: ${topics}.
+SOURCES OF TRUTH, strongest first: world notes, lorebook, character card, canon of previous chapters, earlier story text. World notes and lorebook entries are true even if the story never mentions them.
+Lines in the world notes that start with "Not a mistake" or "Не ляп" were confirmed by the author as intentional: never report them or anything that makes the same point.
+DO NOT REPORT: new details that conflict with nothing; things that were never established; style, grammar or pacing; characters lying, guessing, misremembering or being wrong on purpose; dreams, flashbacks, jokes and hypotheticals; changes the story itself explains (time passed, magic, disguise, healing). If you are not sure it is a contradiction, do not report it.`;
 }
 
 function checkInstructions() {
-    return `Compare the NEW PASSAGE with the world notes, the character card, the canon of previous chapters and the recent story.
+    return `TASK: compare the NEW PASSAGE (at the very end) with everything above it and find contradictions.
 ${checkRules()}
 
-If there are no contradictions, answer with exactly: OK
-Otherwise list each contradiction on its own line starting with "- ", in the form: what the passage says — what was established earlier and where. Write in the same language as the story. Plain text only: no markdown, no bold or italics. No other text.`;
+ANSWER FORMAT:
+If there are no contradictions, answer with exactly one word: OK
+Otherwise write one line per contradiction, starting with "- ", in this form:
+- <what the passage says> — <what was established earlier, and where>
+Example: - Mira's eyes are brown — chapter 1 "The Gate": her eyes are green
+Write in the same language as the story. Plain text only: no markdown, no bold or italics, no introduction, no conclusion.`;
 }
+
+const ANSWER_REMINDER = '=== YOUR ANSWER ===\nOK, or the list of contradictions in the format described at the top.';
 
 const worldNotes = () => String(ctx().chatMetadata?.dushnila_world ?? '');
 
-function buildCheckPrompt(index) {
-    const { chat, getCharacterCardFields } = ctx();
+const LORE_MARKERS = ['✦ Душнила', '✦ Well, Actually'];
+
+function activeLorebooks() {
+    const c = ctx();
+    const known = new Set(c.getWorldInfoNames?.() ?? []);
+    const names = new Set();
+    $('#world_info option:selected').each(function () {
+        const name = $(this).text().trim();
+        if (this.value !== '' && name) names.add(name);
+    });
+    const members = c.groupId
+        ? (c.groups?.find(g => g.id === c.groupId)?.members ?? []).map(avatar => c.characters?.find(ch => ch.avatar === avatar))
+        : [c.characters?.[c.characterId]];
+    members.forEach(ch => { if (ch?.data?.extensions?.world) names.add(ch.data.extensions.world); });
+    if (c.chatMetadata?.world_info) names.add(c.chatMetadata.world_info);
+    return [...names].filter(name => known.has(name));
+}
+
+function keyMatches(key, text, caseSensitive) {
+    const k = String(key ?? '').trim();
+    if (!k) return false;
+    const regex = k.match(/^\/(.+)\/([a-z]*)$/s);
+    if (regex) {
+        try { return new RegExp(regex[1], regex[2]).test(text); } catch { return false; }
+    }
+    return caseSensitive ? text.includes(k) : text.toLowerCase().includes(k.toLowerCase());
+}
+
+async function loreText(scanText, maxChars) {
+    if (!getSettings().useLore || !ctx().loadWorldInfo) return '';
+    const found = [];
+    for (const name of activeLorebooks()) {
+        let data;
+        try { data = await ctx().loadWorldInfo(name); } catch { continue; }
+        for (const entry of Object.values(data?.entries ?? {})) {
+            const content = String(entry.content ?? '').trim();
+            if (entry.disable || !content) continue;
+            if (LORE_MARKERS.some(marker => String(entry.comment ?? '').startsWith(marker))) continue;
+            if (entry.constant || (entry.key ?? []).some(key => keyMatches(key, scanText, entry.caseSensitive))) {
+                found.push({ entry, content });
+            }
+        }
+    }
+    found.sort((a, b) => Number(Boolean(b.entry.constant)) - Number(Boolean(a.entry.constant)) || (b.entry.order ?? 100) - (a.entry.order ?? 100));
+    let text = '';
+    for (const { entry, content } of found) {
+        const title = String(entry.comment || entry.key?.[0] || '').trim();
+        const line = `- ${title ? `${title}: ` : ''}${content.length > 1500 ? content.slice(0, 1500) + '…' : content}`;
+        if (text.length + line.length > maxChars) break;
+        text += (text ? '\n' : '') + line;
+    }
+    return text;
+}
+
+function cardText() {
+    const settings = getSettings();
+    let card = '', persona = '';
+    try {
+        const fields = ctx().getCharacterCardFields();
+        if (settings.useCard) card = [fields.description, fields.personality, fields.scenario].filter(Boolean).join('\n\n');
+        if (settings.usePersona) persona = fields.persona ?? '';
+    } catch { }
+    return { card, persona };
+}
+
+async function buildCheckPrompt(index) {
+    const { chat } = ctx();
     const budget = charBudget();
     const message = chat[index];
     const chapters = getChapters();
     const current = chapters.filter(c => c.index <= index).pop();
-
-    const settings = getSettings();
-    let card = '', persona = '';
-    try {
-        const fields = getCharacterCardFields();
-        if (settings.useCard) card = [fields.description, fields.personality, fields.scenario].filter(Boolean).join('\n\n');
-        if (settings.usePersona) persona = fields.persona ?? '';
-    } catch { }
-
+    const { card, persona } = cardText();
     const canon = canonBefore(index);
-
     const from = current ? current.index : Math.max(0, index - 40);
     const recent = messagesText(from, index);
+    const lore = await loreText(`${cutStart(recent, 3000)}\n${message.mes}`, budget * 0.12);
 
     return [
         checkInstructions(),
         `=== WORLD NOTES ===\n${cutStart(worldNotes(), budget * 0.1) || '(none)'}`,
-        `=== CHARACTER CARD ===\n${cutStart(card, budget * 0.15) || '(none)'}`,
+        ...(lore ? [`=== LOREBOOK ===\n${lore}`] : []),
+        `=== CHARACTER CARD ===\n${cutStart(card, budget * 0.12) || '(none)'}`,
         ...(persona ? [`=== USER'S PERSONA ===\n${cutStart(persona, budget * 0.05)}`] : []),
-        `=== CANON OF PREVIOUS CHAPTERS ===\n${cutStart(canon, budget * 0.35) || '(none)'}`,
-        `=== RECENT STORY ===\n${cutStart(recent, budget * 0.4) || '(none)'}`,
+        `=== CANON OF PREVIOUS CHAPTERS ===\n${cutStart(canon, budget * 0.3) || '(none)'}`,
+        `=== RECENT STORY ===\n${cutStart(recent, budget * 0.35) || '(none)'}`,
         `=== NEW PASSAGE (by ${message.name}) ===\n${message.mes}`,
+        ANSWER_REMINDER,
     ].join('\n\n');
 }
 
@@ -1053,7 +1364,7 @@ async function checkMessage(index) {
     renderFloat();
     const checkedText = message.mes;
     try {
-        const raw = await askModel(CHECK_SYSTEM, buildCheckPrompt(index), getSettings().checkLength || 600);
+        const raw = await askModel(CHECK_SYSTEM, await buildCheckPrompt(index), getSettings().checkLength || 600);
         const issues = parseIssues(raw);
         if (ctx().chat[index] !== message) return;
         message.extra ??= {};
@@ -1066,6 +1377,7 @@ async function checkMessage(index) {
             cheer();
         }
     } catch (error) {
+        if (isStopped(error)) return;
         console.error(LOG, 'check', error);
         toastr.error(T.checkFailed(errorText(error)));
     } finally {
@@ -1085,17 +1397,6 @@ async function dismissCheck(index) {
 }
 
 const scan = { running: false, abort: false, part: 0, total: 0 };
-
-function scanCardText() {
-    const settings = getSettings();
-    let card = '', persona = '';
-    try {
-        const fields = ctx().getCharacterCardFields();
-        if (settings.useCard) card = [fields.description, fields.personality, fields.scenario].filter(Boolean).join('\n\n');
-        if (settings.usePersona) persona = fields.persona ?? '';
-    } catch { }
-    return { card, persona };
-}
 
 function planScan() {
     const chat = ctx().chat ?? [];
@@ -1126,10 +1427,10 @@ function planScan() {
     return batches;
 }
 
-function buildScanPrompt(batch) {
+async function buildScanPrompt(batch) {
     const chat = ctx().chat;
     const budget = charBudget();
-    const { card, persona } = scanCardText();
+    const { card, persona } = cardText();
     const passages = [];
     for (let i = batch.from; i < batch.to; i++) {
         const m = chat[i];
@@ -1137,20 +1438,25 @@ function buildScanPrompt(batch) {
         passages.push(`#${i} ${m.name}: ${m.mes.trim()}`);
     }
     const earlier = batch.from > batch.chapter.index ? messagesText(batch.chapter.index, batch.from) : '';
+    const lore = await loreText(`${cutStart(earlier, 3000)}\n${passages.join('\n')}`, budget * 0.08);
     return [
-        `Below are numbered PASSAGES of a story. Find places where a passage contradicts facts established earlier: in the world notes, the character card, the canon of previous chapters, the earlier text of this chapter, or an earlier passage in this same list.
+        `TASK: below are numbered PASSAGES from one chapter of a story. Find passages that contradict facts established before them: in the world notes, the lorebook, the character card, the canon of previous chapters, the earlier text of this chapter, or an earlier passage in this same list.
 ${checkRules()}
 
-Report each contradiction on its own line in this format:
-#<message number> | <what the passage says> — <what was established earlier and where>
-If there are no contradictions at all, answer with exactly: OK
-Write in the same language as the story. Plain text only: no markdown, no bold or italics. No other text.`,
+ANSWER FORMAT:
+If there are no contradictions at all, answer with exactly one word: OK
+Otherwise write one line per contradiction, in this form:
+#<message number> | <what the passage says> — <what was established earlier, and where>
+Example: #42 | Mira's eyes are brown — chapter 1 "The Gate": her eyes are green
+Use the number of the passage that contains the mistake (the later one). Write in the same language as the story. Plain text only: no markdown, no bold or italics, no other text.`,
         `=== WORLD NOTES ===\n${cutStart(worldNotes(), budget * 0.08) || '(none)'}`,
+        ...(lore ? [`=== LOREBOOK ===\n${lore}`] : []),
         `=== CHARACTER CARD ===\n${cutStart(card, budget * 0.1) || '(none)'}`,
         ...(persona ? [`=== USER'S PERSONA ===\n${cutStart(persona, budget * 0.04)}`] : []),
         `=== CANON OF PREVIOUS CHAPTERS ===\n${cutStart(canonBefore(batch.chapter.index + 1), budget * 0.2) || '(none)'}`,
         ...(earlier ? [`=== EARLIER IN THIS CHAPTER ===\n${cutStart(earlier, budget * 0.12)}`] : []),
         `=== PASSAGES ===\n${passages.join('\n\n')}`,
+        '=== YOUR ANSWER ===\nOK, or the lines "#<number> | …" described at the top.',
     ].join('\n\n');
 }
 
@@ -1197,7 +1503,7 @@ async function scanStory() {
             if (progressToast) toastr.clear(progressToast);
             progressToast = toastr.info(W.scanProgress(scan.part, scan.total), '', { timeOut: 0, extendedTimeOut: 0 });
 
-            const raw = await askModel(CHECK_SYSTEM, buildScanPrompt(batch), Math.max(1200, getSettings().checkLength || 600));
+            const raw = await askModel(CHECK_SYSTEM, await buildScanPrompt(batch), Math.max(1200, getSettings().checkLength || 600));
             if (ctx().getCurrentChatId() !== chatId) { stopped = true; break; }
             for (const { index, issue } of parseScan(raw, batch)) {
                 const message = ctx().chat[index];
@@ -1213,9 +1519,11 @@ async function scanStory() {
             refresh();
         }
     } catch (error) {
-        console.error(LOG, 'scan', error);
-        toastr.error(W.scanFailed(errorText(error)));
         stopped = true;
+        if (!isStopped(error)) {
+            console.error(LOG, 'scan', error);
+            toastr.error(W.scanFailed(errorText(error)));
+        }
     } finally {
         if (progressToast) toastr.clear(progressToast);
         scan.running = false;
@@ -1243,24 +1551,31 @@ function currentIssues(index) {
     return check?.status === 'issues' && check.mes === message.mes ? check.issues : [];
 }
 
-function buildFixPrompt(index, issues) {
+async function buildFixPrompt(index, issues) {
     const message = ctx().chat[index];
     const budget = charBudget();
+    const lore = await loreText(message.mes, budget * 0.1);
     return [
-        `Rewrite the PASSAGE so that it no longer contradicts the established facts. Fix only these problems:
+        `TASK: rewrite the PASSAGE so that it no longer contradicts the established facts. Fix only these problems:
 ${issues.map(issue => `- ${issue}`).join('\n')}
 
-Change as little as possible. Keep the language, style, voice, point of view, length, paragraphs and formatting (including *asterisks*, quotes and any other markup) exactly as they are. Do not add notes, comments or explanations. Output only the corrected passage.`,
+Rules:
+- Change as few words as possible; leave every other sentence exactly as it is.
+- Do not fix, improve or reword anything that is not listed above.
+- Keep the language, style, voice, tense, point of view, length, paragraph breaks and formatting (including *asterisks*, quotes and any other markup) exactly as they are.
+- Output only the corrected passage: no title, no quotes around it, no notes or explanations.`,
         `=== WORLD NOTES ===\n${cutStart(worldNotes(), budget * 0.1) || '(none)'}`,
-        `=== CANON OF PREVIOUS CHAPTERS ===\n${cutStart(canonBefore(index), budget * 0.35) || '(none)'}`,
+        ...(lore ? [`=== LOREBOOK ===\n${lore}`] : []),
+        `=== CANON OF PREVIOUS CHAPTERS ===\n${cutStart(canonBefore(index), budget * 0.3) || '(none)'}`,
         `=== PASSAGE (by ${message.name}) ===\n${message.mes}`,
+        '=== CORRECTED PASSAGE ===',
     ].join('\n\n');
 }
 
 function cleanFix(raw) {
     return String(raw ?? '').trim()
         .replace(/^```[^\n]*\n([\s\S]*?)\n?```$/, '$1')
-        .replace(/^(?:corrected|fixed|revised)?\s*passage\s*:\s*\n/i, '')
+        .replace(/^=*\s*(?:corrected|fixed|revised)?\s*passage\s*(?::|=+)\s*\n/i, '')
         .trim();
 }
 
@@ -1276,7 +1591,7 @@ async function fixMessage(index) {
     toastr.info(T.fixing);
     const original = message.mes;
     try {
-        const raw = await askModel(FIX_SYSTEM, buildFixPrompt(index, issues),
+        const raw = await askModel(FIX_SYSTEM, await buildFixPrompt(index, issues),
             Math.min(8000, Math.ceil(original.length / 1.8) + 400));
         const fixed = cleanFix(raw);
         if (!fixed) throw new Error(T.emptyAnswer);
@@ -1284,6 +1599,7 @@ async function fixMessage(index) {
         refresh();
         await reviewFix(index, original, fixed, issues);
     } catch (error) {
+        if (isStopped(error)) return;
         console.error(LOG, 'fix', error);
         toastr.error(T.fixFailed(errorText(error)));
     } finally {
@@ -1295,11 +1611,7 @@ async function fixMessage(index) {
 async function reviewFix(index, original, fixed, issues) {
     const { callGenericPopup, POPUP_TYPE, POPUP_RESULT } = ctx();
     const message = ctx().chat[index];
-    const items = issues.map(issue => {
-        const [claim, canon] = splitIssue(issue);
-        return `<li><span class="dn-claim">${inlineMarkdown(claim)}</span>${canon
-            ? `<span class="dn-canon">${inlineMarkdown(canon)}</span>` : ''}</li>`;
-    }).join('');
+    const items = issueItemsHtml(issues, false);
     const form = $(`
         <div class="dushnila-editor dn-fix-review">
             <div class="dn-editor-kicker">${T.fixKicker}</div>
@@ -1394,13 +1706,123 @@ function fixButtons(index) {
 }
 
 function onMessageReceived(index, type) {
-    if (getSettings().checkMode !== 'auto') return;
+    const mode = getSettings().checkMode;
+    if (mode !== 'auto' && mode !== 'batch') return;
     if (['first_message', 'impersonate', 'command'].includes(type)) return;
     const message = ctx().chat[index];
     if (!message || message.is_user || message.is_system) return;
+    if (mode === 'batch') {
+        maybeBatchCheck();
+        return;
+    }
     const { minWords } = getSettings();
     if (minWords > 0 && countWords(message.mes) < minWords) return;
     checkMessage(index);
+}
+
+function issueItemsHtml(issues, withActions = true) {
+    return issues.map((issue, i) => {
+        const [claim, canon] = splitIssue(issue);
+        const actions = withActions
+            ? `<span class="dn-li-actions">${actionButton('check', 'dushnila-notissue', T.notIssue)}</span>` : '';
+        return `<li data-i="${i}"><span class="dn-claim">${inlineMarkdown(claim)}</span>${canon
+            ? `<span class="dn-canon">${inlineMarkdown(canon)}</span>` : ''}${actions}</li>`;
+    }).join('');
+}
+
+async function markNotIssue(index, i) {
+    const c = ctx();
+    const message = c.chat[index];
+    const check = message?.extra?.dushnila_check;
+    if (!check || check.status !== 'issues' || check.mes !== message.mes || check.issues[i] === undefined) return;
+    const issue = check.issues[i];
+    const claim = splitIssue(issue)[0].replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim();
+    if (c.chatMetadata && c.getCurrentChatId()) {
+        const notes = worldNotes().trimEnd();
+        c.chatMetadata.dushnila_world = `${notes}${notes ? '\n' : ''}${T.notIssuePrefix}${claim}`;
+        const reminder = c.chatMetadata.dushnila_reminder;
+        if (reminder?.issues) {
+            reminder.issues = reminder.issues.filter(item => item !== issue);
+            if (!reminder.issues.length) delete c.chatMetadata.dushnila_reminder;
+            applyReminder();
+        }
+        c.saveMetadataDebounced();
+    }
+    check.issues.splice(i, 1);
+    if (!check.issues.length) message.extra.dushnila_check = { mes: message.mes, status: 'ok', issues: [] };
+    await c.saveChat();
+    toastr.success(T.notIssueSaved);
+    refresh();
+}
+
+let batching = false;
+const hasCurrentCheck = message => Boolean(message?.extra?.dushnila_check && message.extra.dushnila_check.mes === message.mes);
+
+function pendingBatch(size) {
+    const chat = ctx().chat ?? [];
+    const found = [];
+    for (let i = chat.length - 1; i >= 0 && found.length < size; i--) {
+        const m = chat[i];
+        if (!m || m.is_system || m.is_user || !String(m.mes ?? '').trim()) continue;
+        if (hasCurrentCheck(m)) break;
+        found.push(i);
+    }
+    return found;
+}
+
+async function maybeBatchCheck() {
+    if (batching || scan.running) return;
+    const size = Math.max(2, Math.round(getSettings().batchSize) || 5);
+    const pending = pendingBatch(size);
+    if (pending.length < size) return;
+    await batchCheck(pending.at(-1), ctx().chat.length);
+}
+
+async function batchCheck(from, to) {
+    const c = ctx();
+    const chapter = getChapters().filter(ch => ch.index <= from).pop() ?? { index: 0, number: 0, title: '' };
+    const batch = { chapter, from, to };
+    const chatId = c.getCurrentChatId();
+    const replies = [];
+    for (let i = from; i < to; i++) if (c.chat[i] && !c.chat[i].is_system && !c.chat[i].is_user) replies.push(i);
+    batching = true;
+    replies.forEach(i => busyCheck.add(i));
+    refresh();
+    try {
+        const raw = await askModel(CHECK_SYSTEM, await buildScanPrompt(batch), Math.max(1200, getSettings().checkLength || 600));
+        if (ctx().getCurrentChatId() !== chatId) return;
+        const found = new Map();
+        for (const { index, issue } of parseScan(raw, batch)) found.set(index, [...(found.get(index) ?? []), issue]);
+        let total = 0;
+        for (let i = from; i < to; i++) {
+            const m = ctx().chat[i];
+            if (!m || m.is_system || !String(m.mes ?? '').trim()) continue;
+            const issues = [...new Set(found.get(i) ?? [])];
+            m.extra ??= {};
+            if (issues.length) {
+                m.extra.dushnila_check = { mes: m.mes, status: 'issues', issues };
+                total += issues.length;
+            } else if (!m.is_user) {
+                m.extra.dushnila_check = { mes: m.mes, status: 'ok', issues: [], quiet: true };
+            }
+        }
+        await ctx().saveChat();
+        if (total) {
+            toastr.warning(T.issuesFound(total), '', { timeOut: 3000 });
+            if (!floatPanelOpen()) hasNewNotes = true;
+        } else {
+            cheer();
+        }
+    } catch (error) {
+        if (!isStopped(error)) {
+            console.error(LOG, 'batch', error);
+            toastr.error(T.checkFailed(errorText(error)));
+        }
+    } finally {
+        replies.forEach(i => busyCheck.delete(i));
+        batching = false;
+        refresh();
+    }
 }
 
 function splitIssue(issue) {
@@ -1419,8 +1841,8 @@ function renderCheck(index) {
 
     if (busyCheck.has(index)) {
         html = `<div class="dushnila-check dushnila-pending"><div class="dn-check-body">
-            ${icon('spark')} ${T.reading}</div></div>`;
-    } else if (check && check.mes === message.mes) {
+            ${icon('spark')} <span>${T.reading}</span> ${stopPillHtml()}</div></div>`;
+    } else if (check && check.mes === message.mes && !(check.status === 'ok' && check.quiet)) {
         const actions = `<span class="dn-check-actions">
             ${actionButton('redo', 'dushnila-recheck', T.recheck)}
             ${actionButton('cross', 'dushnila-dismiss', T.dismiss)}</span>`;
@@ -1433,11 +1855,7 @@ function renderCheck(index) {
                 ${fixButtons(index)}
                 ${actionButton('redo', 'dushnila-recheck', T.recheck)}
                 ${actionButton('cross', 'dushnila-dismiss', T.dismiss)}</span>`;
-            const items = check.issues.map(issue => {
-                const [claim, canon] = splitIssue(issue);
-                return `<li><span class="dn-claim">${inlineMarkdown(claim)}</span>${canon
-                    ? `<span class="dn-canon">${inlineMarkdown(canon)}</span>` : ''}</li>`;
-            }).join('');
+            const items = issueItemsHtml(check.issues);
             const count = T.issues(check.issues.length);
             html = `<div class="dushnila-check dushnila-issues">
                 <span class="dn-check-deco" aria-hidden="true"></span>
@@ -1487,37 +1905,7 @@ function renderDividers() {
 }
 
 function renderPanel() {
-    const list = $('#dushnila_chapters');
-    if (!list.length) return;
-
     renderStudio();
-    const chapters = getChapters();
-    if (!chapters.length) {
-        list.html(`<div class="dn-empty">${T.tocEmpty(icon('book'))}</div>`);
-        return;
-    }
-
-    const total = chapters.reduce((sum, c) => sum + c.words, 0);
-    list.html(chapters.map(c => {
-        let canonButtons;
-        if (busyCanon.has(c.index)) {
-            canonButtons = `<span class="dn-act dn-busy" title="${T.canonBusy}">${icon('spark')}</span>`;
-        } else if (c.canon) {
-            canonButtons = actionButton('scroll', 'dushnila-canon-edit dn-has-canon', T.openCanon)
-                + actionButton('redo', 'dushnila-canon-build', T.rebuildCanon);
-        } else {
-            canonButtons = actionButton('scroll', 'dushnila-canon-build', T.buildCanon);
-        }
-        return `
-            <div class="dushnila-chapter" data-index="${c.index}">
-                <span class="dn-toc-num">${pad(c.number)}</span>
-                <span class="dushnila-chapter-jump" role="button" tabindex="0" title="${T.goToChapter}">${escapeHtml(c.title)}</span>
-                <span class="dn-toc-leader"></span>
-                <span class="dn-toc-words">${formatNumber(c.words)}</span>
-                <span class="dushnila-chapter-actions">${canonButtons}</span>
-            </div>`;
-    }).join('') + `
-        <div class="dn-toc-total">${T.total(total)}</div>`);
 }
 
 const LOOKS = ['light', 'dark'];
@@ -1539,6 +1927,7 @@ function applyBodyClasses() {
     const settings = getSettings();
     const body = document.body;
     body.classList.toggle('dushnila-check-off', settings.checkMode === 'off');
+    body.classList.toggle('dushnila-batch', settings.checkMode === 'batch');
     body.classList.toggle('dushnila-notes-inline', settings.noteStyle === 'inline');
     body.classList.toggle('dn-lang-en', LANG === 'en');
     body.classList.toggle('dn-lang-ru', LANG === 'ru');
@@ -1589,8 +1978,7 @@ function collectNotes() {
 const floatPanelOpen = () => !$('#dushnila_float_panel').prop('hidden');
 
 function fabVisible() {
-    const settings = getSettings();
-    return settings.noteStyle === 'float' && settings.checkMode !== 'off' && Boolean(ctx().getCurrentChatId());
+    return Boolean(ctx().getCurrentChatId());
 }
 
 function renderFloat() {
@@ -1615,43 +2003,60 @@ function renderFloat() {
     fab.toggleClass('has-notes', count > 0);
     fab.toggleClass('has-new', hasNewNotes && count > 0);
     fab.find('.dn-fab-badge').text(pad(count)).prop('hidden', count === 0);
-    fab.attr('title', busyCheck.size ? T.readingShort : count ? T.fabNotes(count) : T.fabClean);
+    fab.attr('title', mood === 'think' ? T.readingShort : count ? T.fabNotes(count) : T.fabClean);
 
     if (floatPanelOpen()) renderFloatPanel(notes);
     renderStudio();
 }
 
+function busyHtml() {
+    if (!isBusy()) return '';
+    return `<div class="dn-float-busy">${icon('spark')} <span>${T.busyLine}</span> ${stopPillHtml()}</div>`;
+}
+
+function deckHtml() {
+    const W = T.studio;
+    return `<div class="dn-deck">
+        <div class="dn-chip dn-needs-check" data-dn-action="check-last" role="button" tabindex="0" title="${W.actCheck}">${icon('glasses')} <span>${T.deckCheck}</span></div>
+        <div class="dn-chip dn-needs-check" data-dn-action="pick-check" role="button" tabindex="0" title="${T.pickBannerCheck}">${icon('target')} <span>${T.pickCheck}</span></div>
+        <div class="dn-chip" data-dn-action="pick-chapter" role="button" tabindex="0" title="${T.pickBannerChapter}">${icon('book')} <span>${T.pickChapter}</span></div>
+        <div class="dn-chip" data-dn-action="studio" role="button" tabindex="0" title="${W.open}">${icon('spark')} <span>${T.fabOpen}</span></div>
+    </div>`;
+}
+
+function stopPillHtml() {
+    return `<span class="dn-stop" data-dn-action="stop" role="button" tabindex="0" title="${T.stopTitle}">${icon('stop')} ${T.stop}</span>`;
+}
+
 function renderFloatPanel(notes = collectNotes()) {
     const body = $('#dushnila_float_panel .dn-float-body');
-    const busy = busyCheck.size
-        ? `<div class="dn-float-busy">${icon('spark')} ${T.reading}</div>` : '';
+    const busy = isBusy();
+    const total = notes.reduce((sum, n) => sum + n.issues.length, 0);
 
     const entries = noteEntriesHtml(notes);
 
     const empty = notes.length ? '' : `<div class="dn-empty">${T.floatEmpty}</div>`;
-    const count = T.issues(notes.reduce((sum, n) => sum + n.issues.length, 0));
+    const status = busy
+        ? `<span class="dn-head-busy" title="${T.busyLine}">${icon('spark')}</span>${stopPillHtml()}`
+        : `${heartsHtml(total)}${notes.length ? `<span class="dn-check-count">${T.issues(total)}</span>` : ''}`;
 
     body.html(`
         <div class="dn-micro-row" aria-hidden="true"><span>▲ ${T.microModule}</span><span>${T.microNotes} ${pad(notes.length)}</span></div>
         <div class="dn-check-head">
             ${mothSvg(currentMood(), 'dn-moth-mini')}
             <span class="dn-check-title">${T.noteHead}</span>
-            ${heartsHtml(notes.reduce((sum, n) => sum + n.issues.length, 0))}
-            ${notes.length ? `<span class="dn-check-count">${count}</span>` : ''}
+            ${status}
             <span class="dn-check-actions">${actionButton('cross', 'dushnila-float-close', T.close)}</span>
         </div>
-        ${reminderHtml()}${busy}${empty}
+        ${deckHtml()}
+        ${reminderHtml()}${empty}
         <div class="dn-float-list">${entries}</div>`);
     positionFloatPanel();
 }
 
 function noteEntriesHtml(notes) {
     return notes.map(note => {
-        const items = note.issues.map(issue => {
-            const [claim, canon] = splitIssue(issue);
-            return `<li><span class="dn-claim">${inlineMarkdown(claim)}</span>${canon
-                ? `<span class="dn-canon">${inlineMarkdown(canon)}</span>` : ''}</li>`;
-        }).join('');
+        const items = issueItemsHtml(note.issues);
         const where = note.chapter ? T.where(pad(note.chapter.number)) : '';
         return `
             <div class="dn-float-entry" data-index="${note.index}">
@@ -1801,50 +2206,389 @@ function manuscriptMessages() {
     });
 }
 
-function buildManuscript(format = getSettings().exportFormat) {
+function manuscriptParts() {
     const { chat, name2, getCurrentChatId } = ctx();
     const settings = getSettings();
-    const plain = format === 'txt';
     const included = new Set(manuscriptMessages());
     const title = name2 || getCurrentChatId() || T.manuscript;
-    const lines = [plain ? title.toUpperCase() : `# ${title}`, ''];
+    const sections = [{ heading: '', messages: [] }];
     let number = 0;
-
     for (const message of chat) {
         const mark = message.extra?.dushnila;
-        if (mark) {
-            number++;
-            const heading = T.chapterHeading(number, mark.title);
+        if (mark) sections.push({ heading: T.chapterHeading(++number, mark.title), messages: [] });
+        if (!included.has(message)) continue;
+        sections.at(-1).messages.push({ name: settings.exportNames ? message.name : '', text: String(message.mes).trim() });
+    }
+    return { title, sections };
+}
+
+function buildManuscript(format = getSettings().exportFormat) {
+    const plain = format === 'txt';
+    const { title, sections } = manuscriptParts();
+    const lines = [plain ? title.toUpperCase() : `# ${title}`, ''];
+    for (const section of sections) {
+        if (section.heading) {
+            const heading = section.heading;
             lines.push(...(plain ? ['', heading, '─'.repeat(Math.min(heading.length, 40))] : [`## ${heading}`]), '');
         }
-        if (!included.has(message)) continue;
-        const text = String(message.mes).trim();
-        const name = plain ? `${message.name}: ` : `**${message.name}:** `;
-        lines.push(settings.exportNames ? name + text : text, '');
+        for (const message of section.messages) {
+            const name = message.name ? (plain ? `${message.name}: ` : `**${message.name}:** `) : '';
+            lines.push(name + message.text, '');
+        }
     }
     return lines.join('\n');
+}
+
+const XML_BAD = /[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g;
+const xml = text => String(text ?? '').replace(XML_BAD, '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const EMPHASIS = /(?<!\*)(\*{1,3})(?=[^\s*])([\s\S]*?[^\s*])\1(?!\*)|(?<![\p{L}\p{N}_])(_{1,3})(?=[^\s_])([\s\S]*?[^\s_])\3(?![\p{L}\p{N}_])/gu;
+const SCENE_BREAK = /^(?:[*\-_~•·]\s*){3,}$|^⁂$/;
+
+function plainMessageText(text) {
+    let s = String(text ?? '').replace(/\r\n?/g, '\n');
+    if (/[<&]/.test(s)) {
+        s = s.replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, '')
+            .replace(/<br\s*\/?>/gi, '\n')
+            .replace(/<\/(?:p|div|h[1-6]|li|blockquote|details|summary)>/gi, '\n\n')
+            .replace(/<\/?(?:i|em)\b[^>]*>/gi, '*')
+            .replace(/<\/?(?:b|strong)\b[^>]*>/gi, '**');
+        s = new DOMParser().parseFromString(`<body>${s}</body>`, 'text/html').body.textContent ?? '';
+    }
+    return s.trim();
+}
+
+function emphasisRuns(text, style = { b: false, i: false }, out = []) {
+    let last = 0;
+    for (const match of text.matchAll(EMPHASIS)) {
+        if (match.index > last) out.push({ text: text.slice(last, match.index), ...style });
+        const marks = (match[1] ?? match[3]).length;
+        emphasisRuns(match[2] ?? match[4], { b: style.b || marks >= 2, i: style.i || marks !== 2 }, out);
+        last = match.index + match[0].length;
+    }
+    if (last < text.length) out.push({ text: text.slice(last), ...style });
+    return out;
+}
+
+function messageBlocks(message) {
+    const blocks = plainMessageText(message.text).split(/\n[ \t]*\n+/)
+        .map(block => block.split('\n')
+            .map(line => line.trim().replace(/^(?:#{1,6}\s+|>\s?)/, '').trim())
+            .filter(Boolean)
+            .join('\n'))
+        .filter(Boolean)
+        .map(block => SCENE_BREAK.test(block) ? { sep: true } : { runs: emphasisRuns(block) });
+    const first = blocks.find(block => block.runs);
+    if (first && message.name) first.runs.unshift({ text: `${message.name}: `, b: true, i: false, who: true });
+    return blocks;
+}
+
+const htmlRuns = runs => runs.map(run => {
+    let html = xml(run.text).replace(/\n/g, '<br/>');
+    if (run.i) html = `<i>${html}</i>`;
+    if (run.b) html = run.who ? `<b class="who">${html}</b>` : `<b>${html}</b>`;
+    return html;
+}).join('');
+
+const htmlBlocks = messages => messages.flatMap(messageBlocks)
+    .map(block => block.sep ? '<p class="break">* * *</p>' : `<p>${htmlRuns(block.runs)}</p>`)
+    .join('\n');
+
+function bookId() {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+const EPUB_CSS = `body { margin: 0 5%; font-family: Georgia, "Times New Roman", serif; line-height: 1.5; }
+h1 { margin: 2.5em 0 1.5em; text-align: center; font-size: 1.5em; font-weight: normal; letter-spacing: 0.02em; }
+h1.book-title { margin: 30% 0 2em; font-size: 2.1em; }
+p { margin: 0 0 0.75em; text-align: left; }
+p.break { margin: 1.5em 0; text-align: center; letter-spacing: 0.3em; }
+b.who { font-variant: small-caps; letter-spacing: 0.03em; }
+nav ol { list-style: none; padding: 0; }
+nav li { margin: 0.4em 0; }
+`;
+
+async function buildEpub() {
+    const { title, sections } = manuscriptParts();
+    const id = `urn:uuid:${bookId()}`;
+    const modified = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    const page = (heading, body, cls = '') => `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${LANG}" lang="${LANG}">
+<head>
+<meta charset="utf-8"/>
+<title>${xml(heading)}</title>
+<link rel="stylesheet" type="text/css" href="../style.css"/>
+</head>
+<body>
+<section epub:type="${cls ? 'titlepage' : 'chapter'}">
+<h1${cls ? ` class="${cls}"` : ''}>${xml(heading)}</h1>
+${body}
+</section>
+</body>
+</html>
+`;
+    const docs = [{ heading: title, body: htmlBlocks(sections[0].messages), cls: 'book-title' }]
+        .concat(sections.slice(1).map(section => ({ heading: section.heading, body: htmlBlocks(section.messages) })))
+        .map((doc, n) => ({ ...doc, file: `text/part${String(n).padStart(3, '0')}.xhtml`, id: `part${n}` }));
+
+    const opf = `<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id" xml:lang="${LANG}">
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+<dc:identifier id="book-id">${id}</dc:identifier>
+<dc:title>${xml(title)}</dc:title>
+<dc:language>${LANG}</dc:language>
+<meta property="dcterms:modified">${modified}</meta>
+</metadata>
+<manifest>
+<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
+<item id="css" href="style.css" media-type="text/css"/>
+${docs.map(doc => `<item id="${doc.id}" href="${doc.file}" media-type="application/xhtml+xml"/>`).join('\n')}
+</manifest>
+<spine toc="ncx">
+${docs.map(doc => `<itemref idref="${doc.id}"/>`).join('\n')}
+</spine>
+</package>
+`;
+    const nav = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${LANG}" lang="${LANG}">
+<head>
+<meta charset="utf-8"/>
+<title>${xml(T.contents)}</title>
+<link rel="stylesheet" type="text/css" href="style.css"/>
+</head>
+<body>
+<nav epub:type="toc" id="toc">
+<h1>${xml(T.contents)}</h1>
+<ol>
+${docs.map(doc => `<li><a href="${doc.file}">${xml(doc.heading)}</a></li>`).join('\n')}
+</ol>
+</nav>
+</body>
+</html>
+`;
+    const ncx = `<?xml version="1.0" encoding="UTF-8"?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1" xml:lang="${LANG}">
+<head>
+<meta name="dtb:uid" content="${id}"/>
+<meta name="dtb:depth" content="1"/>
+<meta name="dtb:totalPageCount" content="0"/>
+<meta name="dtb:maxPageNumber" content="0"/>
+</head>
+<docTitle><text>${xml(title)}</text></docTitle>
+<navMap>
+${docs.map((doc, n) => `<navPoint id="nav${n}" playOrder="${n + 1}"><navLabel><text>${xml(doc.heading)}</text></navLabel><content src="${doc.file}"/></navPoint>`).join('\n')}
+</navMap>
+</ncx>
+`;
+    return zipFiles([
+        { name: 'mimetype', data: 'application/epub+zip', store: true },
+        { name: 'META-INF/container.xml', data: `<?xml version="1.0" encoding="UTF-8"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>
+</container>
+` },
+        { name: 'OEBPS/content.opf', data: opf },
+        { name: 'OEBPS/nav.xhtml', data: nav },
+        { name: 'OEBPS/toc.ncx', data: ncx },
+        { name: 'OEBPS/style.css', data: EPUB_CSS },
+        ...docs.map(doc => ({ name: `OEBPS/${doc.file}`, data: page(doc.heading, doc.body, doc.cls) })),
+    ], 'application/epub+zip');
+}
+
+const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const REL_NS = 'http://schemas.openxmlformats.org/package/2006/relationships';
+const OFFICE_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+
+const docxRuns = runs => runs.map(run => {
+    const props = (run.b ? '<w:b/>' : '') + (run.i ? '<w:i/>' : '');
+    const rPr = props ? `<w:rPr>${props}</w:rPr>` : '';
+    return run.text.split('\n')
+        .map(part => `<w:r>${rPr}<w:t xml:space="preserve">${xml(part)}</w:t></w:r>`)
+        .join('<w:r><w:br/></w:r>');
+}).join('');
+
+const docxPara = (inner, style) => `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ''}${inner}</w:p>`;
+
+async function buildDocx() {
+    const { title, sections } = manuscriptParts();
+    const plainRun = text => `<w:r><w:t xml:space="preserve">${xml(text)}</w:t></w:r>`;
+    const body = [docxPara(plainRun(title), 'Title')];
+    for (const section of sections) {
+        if (section.heading) body.push(docxPara(plainRun(section.heading), 'Heading1'));
+        for (const block of section.messages.flatMap(messageBlocks)) {
+            body.push(block.sep ? docxPara(plainRun('* * *'), 'SceneBreak') : docxPara(docxRuns(block.runs)));
+        }
+    }
+    const page = LANG === 'ru' ? '<w:pgSz w:w="11906" w:h="16838"/>' : '<w:pgSz w:w="12240" w:h="15840"/>';
+    const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="${W_NS}" xmlns:r="${OFFICE_REL}">
+<w:body>
+${body.join('\n')}
+<w:sectPr>${page}<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>
+</w:body>
+</w:document>
+`;
+    const font = '<w:rFonts w:ascii="Georgia" w:hAnsi="Georgia" w:eastAsia="Georgia" w:cs="Georgia"/>';
+    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="${W_NS}">
+<w:docDefaults>
+<w:rPrDefault><w:rPr>${font}<w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="${LANG === 'ru' ? 'ru-RU' : 'en-US'}"/></w:rPr></w:rPrDefault>
+<w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="312" w:lineRule="auto"/></w:pPr></w:pPrDefault>
+</w:docDefaults>
+<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
+<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="2400" w:after="720"/><w:jc w:val="center"/></w:pPr><w:rPr><w:sz w:val="56"/><w:szCs w:val="56"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:pageBreakBefore/><w:spacing w:before="480" w:after="360"/><w:jc w:val="center"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:sz w:val="36"/><w:szCs w:val="36"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:customStyle="1" w:styleId="SceneBreak"><w:name w:val="Scene Break"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:spacing w:before="240" w:after="240"/><w:jc w:val="center"/></w:pPr></w:style>
+</w:styles>
+`;
+    const created = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    return zipFiles([
+        { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+</Types>
+` },
+        { name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${REL_NS}">
+<Relationship Id="rId1" Type="${OFFICE_REL}/officeDocument" Target="word/document.xml"/>
+<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+</Relationships>
+` },
+        { name: 'docProps/core.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<dc:title>${xml(title)}</dc:title>
+<dc:language>${LANG}</dc:language>
+<dcterms:created xsi:type="dcterms:W3CDTF">${created}</dcterms:created>
+<dcterms:modified xsi:type="dcterms:W3CDTF">${created}</dcterms:modified>
+</cp:coreProperties>
+` },
+        { name: 'word/document.xml', data: documentXml },
+        { name: 'word/styles.xml', data: styles },
+        { name: 'word/_rels/document.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${REL_NS}">
+<Relationship Id="rId1" Type="${OFFICE_REL}/styles" Target="styles.xml"/>
+</Relationships>
+` },
+    ], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+}
+
+const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+});
+
+function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+async function deflateRaw(bytes) {
+    if (typeof CompressionStream !== 'function') return null;
+    try {
+        const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+    } catch {
+        return null;
+    }
+}
+
+async function zipFiles(files, type) {
+    const encoder = new TextEncoder();
+    const now = new Date();
+    const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    const parts = [];
+    const central = [];
+    let offset = 0;
+
+    for (const file of files) {
+        const name = encoder.encode(file.name);
+        const raw = typeof file.data === 'string' ? encoder.encode(file.data) : file.data;
+        const packed = file.store ? null : await deflateRaw(raw);
+        const deflated = Boolean(packed && packed.length < raw.length);
+        const data = deflated ? packed : raw;
+        const crc = crc32(raw);
+        const head = (view, at) => {
+            view.setUint16(at, 20, true);
+            view.setUint16(at + 2, 0, true);
+            view.setUint16(at + 4, deflated ? 8 : 0, true);
+            view.setUint16(at + 6, time, true);
+            view.setUint16(at + 8, date, true);
+            view.setUint32(at + 10, crc, true);
+            view.setUint32(at + 14, data.length, true);
+            view.setUint32(at + 18, raw.length, true);
+            view.setUint16(at + 22, name.length, true);
+        };
+        const local = new DataView(new ArrayBuffer(30));
+        local.setUint32(0, 0x04034b50, true);
+        head(local, 4);
+        parts.push(new Uint8Array(local.buffer), name, data);
+
+        const entry = new DataView(new ArrayBuffer(46));
+        entry.setUint32(0, 0x02014b50, true);
+        entry.setUint16(4, 20, true);
+        head(entry, 6);
+        entry.setUint32(42, offset, true);
+        central.push(new Uint8Array(entry.buffer), name);
+        offset += 30 + name.length + data.length;
+    }
+
+    const size = central.reduce((sum, part) => sum + part.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true);
+    end.setUint16(8, files.length, true);
+    end.setUint16(10, files.length, true);
+    end.setUint32(12, size, true);
+    end.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type });
 }
 
 function manuscriptFileName() {
     return (ctx().getCurrentChatId() || 'manuscript').replace(/[\\/:*?"<>|]/g, '_');
 }
 
-function exportManuscript() {
-    if (!ctx().chat?.length) {
-        toastr.warning(T.chatEmpty);
-        return;
-    }
-    const plain = getSettings().exportFormat === 'txt';
-    const blob = new Blob([buildManuscript()], { type: `${plain ? 'text/plain' : 'text/markdown'};charset=utf-8` });
+function downloadBlob(blob, fileName) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${manuscriptFileName()}.${plain ? 'txt' : 'md'}`;
+    a.download = fileName;
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-    toastr.success(T.manuscriptSaved);
+}
+
+async function exportManuscript() {
+    if (!ctx().chat?.length) {
+        toastr.warning(T.chatEmpty);
+        return;
+    }
+    const format = getSettings().exportFormat;
+    try {
+        const blob = format === 'epub' ? await buildEpub()
+            : format === 'docx' ? await buildDocx()
+                : new Blob([buildManuscript(format)], { type: `${format === 'txt' ? 'text/plain' : 'text/markdown'};charset=utf-8` });
+        const extension = ['txt', 'epub', 'docx'].includes(format) ? format : 'md';
+        downloadBlob(blob, `${manuscriptFileName()}.${extension}`);
+        toastr.success(T.manuscriptSaved);
+    } catch (error) {
+        console.error('[Well, Actually]', error);
+        toastr.error(errorText(error));
+    }
 }
 
 async function copyManuscript() {
@@ -1853,7 +2597,8 @@ async function copyManuscript() {
         return;
     }
     try {
-        await navigator.clipboard.writeText(buildManuscript());
+        const format = getSettings().exportFormat === 'txt' ? 'txt' : 'md';
+        await navigator.clipboard.writeText(buildManuscript(format));
         toastr.success(T.studio.copied);
     } catch (error) {
         toastr.error(errorText(error));
@@ -1892,8 +2637,9 @@ const field = {
 
 function checkModeFields() {
     const S = T.settings;
-    return field.select('checkMode', [['off', S.modeOff], ['manual', S.modeManual], ['auto', S.modeAuto]])
-        + `<div class="dn-hint">${S.checkHint}</div>`;
+    return field.select('checkMode', [['off', S.modeOff], ['manual', S.modeManual], ['auto', S.modeAuto], ['batch', S.modeBatch]])
+        + `<div class="dn-batch-only">${field.number('batchSize', S.batchSize, 2, 30, 1)}<div class="dn-hint">${S.batchHint}</div></div>`
+        + `<div class="dn-hint dn-not-batch">${S.checkHint}</div>`;
 }
 
 function connectionFields() {
@@ -1984,8 +2730,18 @@ function fillProfiles(scope = document) {
     $(scope).find('.dn-profile-hint').text(connectionManager() ? S.connectionHint : S.noConnectionManager);
 }
 
+function fillLoreBooks(scope = document) {
+    const selected = getSettings().loreTarget;
+    const names = [...(ctx().getWorldInfoNames?.() ?? [])].sort((a, b) => a.localeCompare(b));
+    $(scope).find('.dn-lore-select').each(function () {
+        const select = $(this).empty().append(new Option(T.lore.chatBook, ''));
+        names.forEach(name => select.append(new Option(name, name)));
+        if (selected && !names.includes(selected)) select.append(new Option(`⚠ ${selected}`, selected));
+        select.val(selected);
+    });
+}
+
 function addSettingsPanel() {
-    const S = T.settings;
     const panel = $(`
         <div class="dushnila-settings">
             <div class="inline-drawer">
@@ -1997,34 +2753,11 @@ function addSettingsPanel() {
                     <div class="dn-button dn-corners dn-open-studio" data-dn-action="studio" role="button" tabindex="0">
                         ${icon('glasses')} ${T.studio.open}
                     </div>
-
-                    <div class="dn-section">${S.contents}</div>
-                    <div id="dushnila_chapters" class="dn-toc dn-corners"></div>
-                    ${field.checkbox('autoCanon', S.autoCanon)}
-
-                    <div class="dn-section">${S.check}</div>
-                    ${checkModeFields()}
-                    ${noteStyleField()}
-                    ${fabFields()}
-
-                    <div class="dn-section">${S.connection}</div>
-                    ${connectionFields()}
-
-                    <div class="dn-section">${S.manuscript}</div>
-                    ${exportFields()}
-                    <div class="dn-button dn-corners" data-dn-action="export" role="button" tabindex="0">
-                        ${icon('download')} ${S.download}
-                    </div>
-
-                    <div class="dn-section">${S.look}</div>
-                    ${lookFields()}
-                    <div class="dn-hint dn-more">${S.more}</div>
+                    <div class="dn-hint dn-more">${T.settings.more}</div>
                 </div>
             </div>
         </div>`);
     $('#extensions_settings2').append(panel);
-    fillProfiles(panel);
-    syncControls(panel);
 }
 
 const STUDIO_TABS = ['chapters', 'notes', 'checker', 'manuscript', 'look'];
@@ -2065,6 +2798,7 @@ function studioHtml() {
             <div class="dn-studio-kicker" data-dn-studio="story"></div>
             <div class="dn-score" data-dn-studio="score"></div>
             <div class="dn-progress" data-dn-studio="progress" hidden><i></i></div>
+            <div class="dn-studio-busy" data-dn-studio="busy"></div>
         </header>
 
         <div class="dn-studio-actions">
@@ -2087,6 +2821,15 @@ function studioHtml() {
                 <div class="dn-link" data-dn-action="build-missing" role="button" tabindex="0">${icon('scroll')} ${W.buildMissing}</div>
             </div>
             ${field.checkbox('autoCanon', S.autoCanon)}
+
+            <div class="dn-section">${T.lore.section}</div>
+            <label class="dn-field-label">${T.lore.target}</label>
+            <select class="text_pole dn-lore-select" data-dn-key="loreTarget"></select>
+            ${field.checkbox('loreAuto', T.lore.auto)}
+            <div class="dn-hint">${T.lore.hint}</div>
+            <div class="dn-pane-row">
+                <div class="dn-link" data-dn-action="lore-all" role="button" tabindex="0">${icon('lore')} ${T.lore.all}</div>
+            </div>
 
             <div class="dn-section">${W.split}</div>
             <div class="dn-hint">${W.splitHint}</div>
@@ -2129,6 +2872,7 @@ function studioHtml() {
                     <div class="dn-section">${W.sources}</div>
                     ${field.checkbox('useCard', W.useCard)}
                     ${field.checkbox('usePersona', W.usePersona)}
+                    ${field.checkbox('useLore', T.lore.source)}
                     <div class="dn-hint">${W.sourcesHint}</div>
                 </div>
             </div>
@@ -2144,7 +2888,7 @@ function studioHtml() {
             <div class="dn-studio-ms-stats" data-dn-studio="ms-stats"></div>
             ${exportFields()}
             <div class="dn-section">${W.format}</div>
-            ${field.select('exportFormat', [['md', W.formatMd], ['txt', W.formatTxt]])}
+            ${field.select('exportFormat', [['md', W.formatMd], ['txt', W.formatTxt], ['epub', W.formatEpub], ['docx', W.formatDocx]])}
             <div class="dn-pane-row">
                 <div class="dn-button dn-corners" data-dn-action="export" role="button" tabindex="0">${icon('download')} ${S.download}</div>
                 <div class="dn-button dn-corners" data-dn-action="copy" role="button" tabindex="0">${icon('scroll')} ${W.copy}</div>
@@ -2180,7 +2924,8 @@ function studioChapterHtml(c, isLast) {
         canonButtons = `<span class="dn-act dn-busy" title="${T.canonBusy}">${icon('spark')}</span>`;
     } else if (c.canon) {
         canonButtons = actionButton('scroll', 'dushnila-canon-edit dn-has-canon', T.openCanon)
-            + actionButton('redo', 'dushnila-canon-build', T.rebuildCanon);
+            + actionButton('redo', 'dushnila-canon-build', T.rebuildCanon)
+            + actionButton('lore', `dushnila-lore ${c.lore ? 'dn-has-lore' : ''}`, c.lore ? T.lore.update : T.lore.button);
     } else {
         canonButtons = actionButton('scroll', 'dushnila-canon-build', T.buildCanon);
     }
@@ -2230,8 +2975,8 @@ function renderStudio() {
         ? chapters.map((c, i) => studioChapterHtml(c, i === chapters.length - 1)).join('')
         : `<div class="dn-empty">${T.tocEmpty(icon('book'))}</div>`);
 
-    const busy = busyCheck.size ? `<div class="dn-float-busy">${icon('spark')} ${T.reading}</div>` : '';
-    part('notes').html(reminderHtml() + busy + (notes.length ? noteEntriesHtml(notes) : `<div class="dn-empty">${T.floatEmpty}</div>`));
+    part('busy').html(busyHtml());
+    part('notes').html(reminderHtml() + (notes.length ? noteEntriesHtml(notes) : `<div class="dn-empty">${T.floatEmpty}</div>`));
 
     const msWords = manuscriptMessages().reduce((sum, m) => sum + countWords(m.mes), 0);
     part('ms-stats').text(W.msStats(chapters.length, msWords, Math.max(1, Math.round(msWords / (LANG === 'ru' ? 180 : 230)))));
@@ -2250,6 +2995,7 @@ async function openStudio() {
     if (studio().length) return;
     const root = $(studioHtml());
     fillProfiles(root);
+    fillLoreBooks(root);
     syncControls(root);
 
     root.on('click', '[data-dn-tab]', function () { selectStudioTab(this.dataset.dnTab); });
@@ -2280,7 +3026,11 @@ async function buildMissingCanons() {
         toastr.info(T.studio.nothingMissing);
         return;
     }
-    for (const chapter of missing) await buildCanon(chapter.index);
+    const epoch = stopEpoch;
+    for (const chapter of missing) {
+        if (stopEpoch !== epoch) break;
+        await buildCanon(chapter.index);
+    }
 }
 
 async function dismissAllNotes() {
@@ -2307,6 +3057,10 @@ const studioActions = {
     'split': () => suggestChapters(),
     'scan': () => scanStory(),
     'dismiss-all': () => dismissAllNotes(),
+    'stop': () => stopAll(),
+    'pick-check': () => startPick('check'),
+    'pick-chapter': () => startPick('chapter'),
+    'lore-all': () => exportAllCanons(),
     'fab-reset': () => {
         getSettings().fabPos = null;
         placeFabFromSettings();
@@ -2322,6 +3076,53 @@ async function loadVersion() {
     } catch { }
 }
 
+let picking = null;
+
+function startPick(kind) {
+    if (!ctx().getCurrentChatId()) {
+        toastr.info(T.lore.noChat);
+        return;
+    }
+    closeFloatPanel();
+    closeStudio();
+    picking = kind;
+    document.body.classList.add('dn-picking');
+    $('#dushnila_pick_banner').remove();
+    $('body').append(`<div id="dushnila_pick_banner" class="dn-pick-banner" role="status">
+        ${icon('target')} <span>${kind === 'check' ? T.pickBannerCheck : T.pickBannerChapter}</span>
+        <span class="dn-pick-cancel" role="button" tabindex="0">${T.pickCancel}</span></div>`);
+}
+
+function stopPick() {
+    picking = null;
+    document.body.classList.remove('dn-picking');
+    $('#dushnila_pick_banner').remove();
+}
+
+function watchPicking() {
+    document.addEventListener('click', event => {
+        if (!picking) return;
+        if (event.target.closest('#dushnila_pick_banner')) {
+            event.preventDefault();
+            stopPick();
+            return;
+        }
+        const mes = event.target.closest('#chat .mes');
+        if (!mes) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const index = Number(mes.getAttribute('mesid'));
+        const kind = picking;
+        stopPick();
+        if (kind === 'check') checkMessage(index);
+        else markChapter(index);
+    }, true);
+    document.addEventListener('keydown', event => {
+        if (picking && event.key === 'Escape') stopPick();
+    });
+    ctx().eventSource.on(ctx().eventTypes.CHAT_CHANGED, stopPick);
+}
+
 function addWandItem() {
     $('#extensionsMenu').append(`
         <div id="dushnila_wand_container" class="extension_container">
@@ -2332,21 +3133,11 @@ function addWandItem() {
         </div>`);
 }
 
-function addMessageButtons() {
-    const buttons = `
-        <div class="mes_button dushnila-mark" title="${T.markButton}"></div>
-        <div class="mes_button dushnila-check-btn" title="${T.checkButton}"></div>`;
-    $('#message_template .extraMesButtons').prepend(buttons);
-    $('#chat .mes .extraMesButtons').each(function () {
-        if (!$(this).find('.dushnila-mark').length) $(this).prepend(buttons);
-    });
-}
-
 jQuery(() => {
     addSettingsPanel();
-    addMessageButtons();
     addWandItem();
     addFloatingIcon();
+    watchPicking();
     applyBodyClasses();
     watchThemeChanges();
 
@@ -2358,8 +3149,9 @@ jQuery(() => {
     const chapterIndex = el => Number($(el).closest('.dushnila-chapter, .dn-sc').data('index'));
     const leaveStudio = el => { if ($(el).closest('.dushnila-studio').length) closeStudio(); };
 
-    $(document).on('click', '.dushnila-mark', function () { markChapter(mesIndex(this)); });
-    $(document).on('click', '.dushnila-check-btn, .dushnila-recheck', function () { checkMessage(mesIndex(this)); });
+    $(document).on('click', '.dushnila-recheck', function () { checkMessage(mesIndex(this)); });
+    $(document).on('click', '.dushnila-notissue', function () { markNotIssue(mesIndex(this), Number($(this).closest('li').data('i'))); });
+    $(document).on('click', '.dushnila-lore', function () { exportCanonToLore(chapterIndex(this)); });
     $(document).on('click', '.dushnila-dismiss', function () { dismissCheck(mesIndex(this)); });
     $(document).on('click', '.dushnila-fix', function () { fixMessage(mesIndex(this)); });
     $(document).on('click', '.dushnila-remind', function () { remindModel(mesIndex(this)); });
@@ -2382,7 +3174,7 @@ jQuery(() => {
     $(document).on('click', '[data-dn-action]', function () { studioActions[this.dataset.dnAction]?.(); });
     $(document).on('input change', '[data-dn-key]', onControlChanged);
 
-    $(document).on('keydown', '.dn-act, .dushnila-chapter-jump, [data-dn-action], [data-dn-tab]', function (event) {
+    $(document).on('keydown', '.dn-act, .dushnila-chapter-jump, .dn-pick-cancel, [data-dn-action], [data-dn-tab]', function (event) {
         if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
             this.click();
