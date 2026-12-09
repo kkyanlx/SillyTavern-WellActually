@@ -1,5 +1,5 @@
 const MODULE = 'dushnila';
-const VERSION = '0.11.0';
+let VERSION = '';
 
 const defaultSettings = {
     look: 'auto',
@@ -410,9 +410,13 @@ const LOG = '[Well, Actually]';
 
 function getSettings() {
     const all = ctx().extensionSettings;
-    all[MODULE] = Object.assign({}, defaultSettings, all[MODULE]);
-    const settings = all[MODULE];
-    settings.topics = Object.assign({}, defaultSettings.topics, settings.topics);
+    const settings = (all[MODULE] ??= {});
+    for (const [key, value] of Object.entries(defaultSettings)) {
+        if (!(key in settings)) settings[key] = value && typeof value === 'object' ? { ...value } : value;
+    }
+    for (const [key, value] of Object.entries(defaultSettings.topics)) {
+        if (typeof settings.topics?.[key] !== 'boolean') (settings.topics ??= {})[key] = value;
+    }
     if ((settings.version ?? 1) < SETTINGS_VERSION) {
         settings.look = 'auto';
         settings.version = SETTINGS_VERSION;
@@ -508,7 +512,18 @@ function availableProfiles() {
     try { return connectionManager()?.getSupportedProfiles() ?? []; } catch { return []; }
 }
 
+function stripReasoning(text) {
+    return String(text ?? '')
+        .replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, '')
+        .replace(/^[\s\S]*?<\/(?:think|thinking|reasoning)>/i, '')
+        .trim();
+}
+
 async function askModel(systemPrompt, prompt, responseLength) {
+    return stripReasoning(await requestModel(systemPrompt, prompt, responseLength));
+}
+
+async function requestModel(systemPrompt, prompt, responseLength) {
     const profileId = getSettings().profileId;
     if (!profileId) return ctx().generateRaw({ systemPrompt, prompt, responseLength });
 
@@ -616,7 +631,7 @@ function excerpt(text, max = 600) {
 function parseSplit(raw) {
     const found = [];
     for (const line of String(raw ?? '').split('\n')) {
-        const match = line.match(/^[^\d#]*#?\s*(\d+)\s*[|:—–-]\s*(.+?)\s*$/);
+        const match = line.replace(/^\s*[-•*]?\s*\d+[.)]\s+(?=#)/, '').match(/^[^\d#]*#?\s*(\d+)\s*[|:—–-]\s*(.+?)\s*$/);
         if (!match) continue;
         const title = match[2]
             .replace(/^(?:chapter|глава)\s+[\divxlc]+\s*[.:—–-]\s*/i, '')
@@ -651,6 +666,7 @@ async function suggestChapters() {
 
     const proposals = [];
     const budget = charBudget();
+    const chatId = ctx().getCurrentChatId();
     let progressToast = null;
     splitting = true;
     renderStudio();
@@ -679,6 +695,7 @@ async function suggestChapters() {
             const raw = await askModel(SPLIT_SYSTEM,
                 `${SPLIT_PROMPT}\n${SPLIT_LENGTH_PROMPT[settings.splitLength] ?? SPLIT_LENGTH_PROMPT.balanced}\n${head}\n\n=== STORY ===\n${lines.join('\n\n')}`,
                 800);
+            if (ctx().getCurrentChatId() !== chatId) return;
 
             const seen = new Set(proposals.map(p => p.index));
             const found = parseSplit(raw)
@@ -710,6 +727,7 @@ async function suggestChapters() {
         renderStudio();
     }
 
+    if (ctx().getCurrentChatId() !== chatId) return;
     if (!proposals.length) {
         toastr.info(W.splitNone);
         return;
@@ -719,7 +737,8 @@ async function suggestChapters() {
 
 async function reviewSplit(proposals, replace, existing) {
     const W = T.studio;
-    const { chat, callGenericPopup, POPUP_TYPE, POPUP_RESULT } = ctx();
+    const { chat, callGenericPopup, POPUP_TYPE, POPUP_RESULT, getCurrentChatId } = ctx();
+    const chatId = getCurrentChatId();
     const rows = proposals.map((p, i) => `
         <div class="dn-split-row">
             <input type="checkbox" checked data-split="${i}">
@@ -746,7 +765,7 @@ async function reviewSplit(proposals, replace, existing) {
     const result = await callGenericPopup(form, POPUP_TYPE.TEXT, '', {
         okButton: W.splitApply, cancelButton: T.cancel, wide: true, allowVerticalScrolling: true,
     });
-    if (result !== POPUP_RESULT.AFFIRMATIVE) return;
+    if (result !== POPUP_RESULT.AFFIRMATIVE || ctx().getCurrentChatId() !== chatId) return;
 
     const chosen = proposals
         .map((p, i) => ({ ...p, title: String(form.find(`[data-split-title="${i}"]`).val()).trim() || p.title }))
@@ -786,8 +805,8 @@ function parseCanon(raw) {
     if (after === undefined) return { summary, facts: '' };
     const facts = after.split('\n')
         .map(line => line.trim())
-        .filter(line => /^[-•*]\s+/.test(line))
-        .map(line => '- ' + line.replace(/^[-•*]\s+/, ''))
+        .filter(line => LIST_ITEM.test(line))
+        .map(line => '- ' + line.replace(LIST_ITEM, ''))
         .join('\n');
     return { summary, facts };
 }
@@ -802,13 +821,14 @@ async function buildCanon(index) {
     busyCanon.add(index);
     renderPanel();
     toastr.info(T.canonStarted(chapter.title));
+    const chatId = ctx().getCurrentChatId();
     try {
         const text = cutStart(messagesText(chapter.index, chapter.end), charBudget());
         const raw = await askModel(CANON_SYSTEM, `${CANON_PROMPT}\n\nCHAPTER "${chapter.title}":\n${text}`, 800);
         const canon = parseCanon(raw);
         if (!canon.summary && !canon.facts) throw new Error(T.emptyAnswer);
 
-        const mark = ctx().chat[index]?.extra?.dushnila;
+        const mark = ctx().getCurrentChatId() === chatId ? ctx().chat[index]?.extra?.dushnila : null;
         if (!mark || mark.title !== chapter.title) return;
         mark.canon = canon;
         await ctx().saveChat();
@@ -932,13 +952,17 @@ function canonBefore(index) {
         .join('\n\n');
 }
 
+const LIST_ITEM = /^(?:[-•*–]|\d+[.)])\s+/;
+const SAYS_OK = /^[\s*_"'`«]*(?:(?:OK|ОК)(?![\p{L}\p{N}])|no (?:contradictions|issues|inconsistencies)\b|(?:нестыковок|противоречий) нет|нет (?:нестыковок|противоречий))/iu;
+
 function parseIssues(raw) {
     const text = String(raw ?? '').trim();
-    if (!text || /^[\s*_"'`]*OK\b/i.test(text)) return [];
+    if (!text || SAYS_OK.test(text)) return [];
     const issues = text.split('\n')
         .map(line => line.trim())
-        .filter(line => /^[-•*]\s+/.test(line))
-        .map(line => line.replace(/^[-•*]\s+/, ''));
+        .filter(line => LIST_ITEM.test(line))
+        .map(line => line.replace(LIST_ITEM, '').trim())
+        .filter(Boolean);
     return issues.length ? issues : [text];
 }
 
@@ -1057,7 +1081,8 @@ function parseScan(raw, batch) {
     if (!text || /^[\s*_"'`]*OK\b/i.test(text)) return [];
     const found = [];
     for (const line of text.split('\n')) {
-        const match = line.match(/^[^\d#]*#\s*(\d+)\s*[|:]\s*(.+?)\s*$/) ?? line.match(/^[-•*\s]*(\d+)\s*\|\s*(.+?)\s*$/);
+        const clean = line.replace(/^\s*[-•*]?\s*\d+[.)]\s+(?=#)/, '');
+        const match = clean.match(/^[^\d#]*#\s*(\d+)\s*[|:]\s*(.+?)\s*$/) ?? clean.match(/^[-•*\s]*(\d+)\s*\|\s*(.+?)\s*$/);
         if (!match) continue;
         const index = Number(match[1]);
         if (index >= batch.from && index < batch.to && !ctx().chat[index]?.is_system) found.push({ index, issue: match[2] });
@@ -1100,8 +1125,9 @@ async function scanStory() {
                 const message = ctx().chat[index];
                 const old = message.extra?.dushnila_check;
                 const keep = old?.status === 'issues' && old.mes === message.mes ? old.issues : [];
+                if (keep.includes(issue)) continue;
                 message.extra ??= {};
-                message.extra.dushnila_check = { mes: message.mes, status: 'issues', issues: [...new Set([...keep, issue])] };
+                message.extra.dushnila_check = { mes: message.mes, status: 'issues', issues: [...keep, issue] };
                 touched.add(index);
                 issueCount++;
             }
@@ -1172,7 +1198,7 @@ async function fixMessage(index) {
     const original = message.mes;
     try {
         const raw = await askModel(FIX_SYSTEM, buildFixPrompt(index, issues),
-            Math.min(4000, Math.ceil(original.length / 2.5) + 200));
+            Math.min(8000, Math.ceil(original.length / 1.8) + 400));
         const fixed = cleanFix(raw);
         if (!fixed) throw new Error(T.emptyAnswer);
         busyFix.delete(index);
@@ -1445,11 +1471,13 @@ function applyBodyClasses() {
 
 function watchThemeChanges() {
     let timer = null;
-    new MutationObserver(() => {
+    const observer = new MutationObserver(() => {
         if (getSettings().look !== 'auto') return;
         clearTimeout(timer);
         timer = setTimeout(applyBodyClasses, 200);
-    }).observe(document.head, { childList: true, subtree: true, characterData: true });
+    });
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
 }
 
 let refreshTimer = null;
@@ -1494,7 +1522,10 @@ function renderFloat() {
         closeFloatPanel();
         return;
     }
-    fab.prop('hidden', false);
+    if (fab.prop('hidden')) {
+        fab.prop('hidden', false);
+        placeFabFromSettings();
+    }
 
     const notes = collectNotes();
     const count = notes.length;
@@ -1574,6 +1605,7 @@ function toggleFloatPanel() {
 
 function placeFab(left, top) {
     const fab = document.getElementById('dushnila_fab');
+    if (!fab || fab.hidden) return;
     const maxLeft = window.innerWidth - fab.offsetWidth - FAB_MARGIN;
     const maxTop = window.innerHeight - fab.offsetHeight - FAB_MARGIN;
     fab.style.left = `${Math.round(Math.min(Math.max(left, FAB_MARGIN), maxLeft))}px`;
@@ -1726,8 +1758,10 @@ function exportManuscript() {
     const a = document.createElement('a');
     a.href = url;
     a.download = `${manuscriptFileName()}.${plain ? 'txt' : 'md'}`;
+    document.body.append(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
     toastr.success(T.manuscriptSaved);
 }
 
@@ -1936,7 +1970,7 @@ function studioHtml() {
         <header class="dn-studio-head">
             <div class="dn-micro-row" aria-hidden="true">
                 <span>▲ ${T.microModule}<br>chapter · canon · manuscript</span>
-                <span>v${VERSION}<br>insert story</span>
+                <span><span data-dn-studio="version">${VERSION ? `v${VERSION}` : ''}</span><br>insert story</span>
             </div>
             <div class="dn-plaque-wrap">
                 <span class="dn-spark-side" aria-hidden="true">✦</span>
@@ -2197,6 +2231,14 @@ const studioActions = {
     },
 };
 
+async function loadVersion() {
+    try {
+        const manifest = await fetch(new URL('./manifest.json', import.meta.url)).then(r => r.json());
+        VERSION = String(manifest.version ?? '');
+        studio().find('[data-dn-studio="version"]').text(VERSION ? `v${VERSION}` : '');
+    } catch { }
+}
+
 function addWandItem() {
     $('#extensionsMenu').append(`
         <div id="dushnila_wand_container" class="extension_container">
@@ -2277,11 +2319,13 @@ jQuery(() => {
         eventTypes.MORE_MESSAGES_LOADED,
         eventTypes.MESSAGE_DELETED,
         eventTypes.MESSAGE_EDITED,
+        eventTypes.MESSAGE_UPDATED,
         eventTypes.MESSAGE_SWIPED,
         eventTypes.USER_MESSAGE_RENDERED,
         eventTypes.CHARACTER_MESSAGE_RENDERED,
-    ].forEach(type => eventSource.on(type, refresh));
+    ].filter(Boolean).forEach(type => eventSource.on(type, refresh));
 
     applyReminder();
     refresh();
+    loadVersion();
 });

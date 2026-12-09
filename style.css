@@ -1463,6 +1463,54 @@ body.dn-lang-ru .dn-canon::before {
     text-transform: uppercase;
 }
 
+@media (max-width: 560px) {
+    .dn-studio-title {
+        font-size: 1.65rem;
+        white-space: nowrap;
+    }
+    .dn-plaque-wrap .dn-spark-side {
+        display: none;
+    }
+    .dn-studio-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.45em;
+    }
+    .dn-studio-actions .dn-button {
+        justify-content: center;
+        padding-inline: 0.8em;
+        font-size: 0.78em;
+        letter-spacing: 0.01em;
+    }
+    .dn-tabs {
+        gap: 0.25em 0.15em;
+    }
+    .dn-tab {
+        padding: 0.35em 0.6em;
+        font-size: 0.7em;
+        letter-spacing: 0.06em;
+    }
+    .dn-tab .dn-ico {
+        display: none;
+    }
+    .dn-sc-head {
+        flex-wrap: wrap;
+        row-gap: 0.2em;
+    }
+    .dn-sc-head .dushnila-chapter-jump {
+        flex: 1 1 60%;
+        max-width: none;
+        white-space: normal;
+        overflow: visible;
+    }
+    .dn-sc-head .dn-toc-leader {
+        display: none;
+    }
+    .dn-sc-summary {
+        margin-left: 0;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .dn-fab.has-new,
     .dn-fab.is-busy .dn-ghost-eye,
