@@ -34,10 +34,12 @@ body {
     --dn-pink:    #e8b7d0;
     --dn-pink-2:  #d595b6;
     --dn-pink-ink:#241a1f;
-    --dn-ghost-top:    #2f2f33;
-    --dn-ghost-bottom: #dadadd;
-    --dn-ghost-visor:  #1d1d20;
-    --dn-ghost-eye:    #f5f5f6;
+    --dn-moth-k: #18181a;
+    --dn-moth-w: #f6f6f7;
+    --dn-moth-s: #dcdce0;
+    --dn-moth-g: #c4c4ca;
+    --dn-moth-p: #e8b7d0;
+    --dn-moth-e: #ffffff;
     --dn-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
 
     --dn-f-hud:    "Tektur", "IBM Plex Mono", monospace;
@@ -57,10 +59,10 @@ body.dn-mode-dark {
     --dn-soft:    #7a7a80;
     --dn-faint:   #58585d;
     --dn-line:    #85858b;
-    --dn-ghost-top:    #f4f4f5;
-    --dn-ghost-bottom: #6a6a70;
-    --dn-ghost-visor:  #262629;
-    --dn-ghost-eye:    #f5f5f6;
+    --dn-moth-k: #121214;
+    --dn-moth-w: #f3f3f4;
+    --dn-moth-s: #d2d2d7;
+    --dn-moth-g: #a5a5ad;
     --dn-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
 }
 
@@ -124,42 +126,49 @@ body.dn-mode-dark {
     opacity: 0.75;
 }
 
-.dn-ghost {
+.dn-moth {
     display: block;
     width: 100%;
     height: 100%;
     overflow: visible;
+    image-rendering: pixelated;
 }
-.dn-ghost-top    { stop-color: var(--dn-ghost-top); }
-.dn-ghost-bottom { stop-color: var(--dn-ghost-bottom); }
-.dn-ghost-outline {
-    fill: none;
-    stroke: var(--dn-ink);
-    stroke-width: 1.3;
-    stroke-dasharray: 2.4 2.2;
-    opacity: 0.55;
+.dn-moth-k { fill: var(--dn-moth-k); }
+.dn-moth-w { fill: var(--dn-moth-w); }
+.dn-moth-s { fill: var(--dn-moth-s); }
+.dn-moth-g { fill: var(--dn-moth-g); }
+.dn-moth-p { fill: var(--dn-moth-p); }
+.dn-moth-e { fill: var(--dn-moth-e); }
+body.dn-mode-dark .dn-moth:not(.dn-moth-plaque) {
+    --o: 1px;
+    --rim: #e4e4e8;
+    filter:
+        drop-shadow(var(--o) 0 0 var(--rim))
+        drop-shadow(calc(var(--o) * -1) 0 0 var(--rim))
+        drop-shadow(0 var(--o) 0 var(--rim))
+        drop-shadow(0 calc(var(--o) * -1) 0 var(--rim));
 }
-.dn-ghost-visor { fill: var(--dn-ghost-visor); }
-.dn-ghost-eye   { fill: var(--dn-ghost-eye); transform-box: fill-box; transform-origin: center; }
-.dn-ghost-nose  { fill: var(--dn-pink); }
-.dn-ghost-mini {
+body.dn-mode-dark .dn-fab .dn-moth {
+    --o: var(--dn-moth-px, 3px);
+}
+.dn-moth-mini {
     display: inline-block;
-    width: 1.35em;
-    height: 1.35em;
+    width: 20px;
+    height: 18px;
     flex: none;
-    vertical-align: -0.3em;
-}
-.dn-ghost-mini .dn-ghost-outline,
-.dn-ghost-wand .dn-ghost-outline {
-    display: none;
-}
-@keyframes dn-blink {
-    0%, 86%, 100% { transform: scaleY(1); }
-    90%           { transform: scaleY(0.12); }
+    vertical-align: -4px;
 }
 @keyframes dn-bob {
     0%, 100% { transform: translateY(0); }
     50%      { transform: translateY(-3px); }
+}
+@keyframes dn-flap {
+    0%, 100% { transform: scaleX(1); }
+    50%      { transform: scaleX(0.86); }
+}
+@keyframes dn-hop {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-12%); }
 }
 @keyframes dn-flicker {
     0%, 100% { opacity: 1; }
@@ -182,9 +191,9 @@ body.dn-mode-dark {
 body.dushnila-check-off :is(.dushnila-check-btn, .dn-needs-check, .dn-fab-settings) { display: none !important; }
 body.dushnila-notes-inline .dn-fab-settings { display: none; }
 
-.dn-wand-item .extensionsMenuExtensionButton .dn-ghost {
-    width: 1.25em;
-    height: 1.25em;
+.dn-wand-item .extensionsMenuExtensionButton .dn-moth {
+    width: 20px;
+    height: 18px;
 }
 
 .dn-act {
@@ -598,8 +607,8 @@ body.dn-lang-ru .dn-canon::before {
     left: calc(100vw - 80px);
     top: calc(100vh - 200px);
     display: block;
-    width: var(--dn-fab-size, 46px);
-    height: var(--dn-fab-size, 46px);
+    width: calc(var(--dn-moth-px, 3px) * 20);
+    height: calc(var(--dn-moth-px, 3px) * 18);
     padding: 0;
     border: none;
     background: none;
@@ -617,8 +626,16 @@ body.dn-lang-ru .dn-canon::before {
 .dn-fab[hidden] {
     display: none;
 }
-.dn-fab .dn-ghost {
+.dn-fab .dn-moth {
     pointer-events: none;
+    transform-origin: 50% 60%;
+}
+.dn-fab:hover .dn-moth,
+.dn-fab[data-mood="ok"] .dn-moth {
+    animation: dn-flap 0.5s steps(1, end) infinite;
+}
+.dn-fab.is-busy .dn-moth {
+    animation: dn-bob 0.9s steps(2, jump-none) infinite;
 }
 .dn-fab-deco {
     --c: linear-gradient(var(--dn-ink), var(--dn-ink));
@@ -651,14 +668,8 @@ body.dn-lang-ru .dn-canon::before {
     cursor: grabbing;
     transform: scale(1.08);
 }
-.dn-fab.is-busy .dn-ghost-eye {
-    animation: dn-blink 1.1s ease-in-out infinite;
-}
-.dn-fab.has-new {
-    animation: dn-bob 1.4s ease-in-out infinite;
-}
-.dn-fab.has-new .dn-ghost-nose {
-    animation: dn-flicker 0.9s steps(2) infinite;
+.dn-fab.has-new .dn-moth {
+    animation: dn-hop 0.8s steps(2, jump-none) infinite;
 }
 .dn-fab-badge {
     position: absolute;
@@ -1123,19 +1134,13 @@ body.dn-lang-ru .dn-canon::before {
         radial-gradient(circle at bottom left, transparent var(--notch), #000 calc(var(--notch) + .5px)) bottom left / 51% 51% no-repeat,
         radial-gradient(circle at bottom right, transparent var(--notch), #000 calc(var(--notch) + .5px)) bottom right / 51% 51% no-repeat;
 }
-.dn-ghost-plaque {
-    width: 2.1em;
-    height: 2.1em;
+.dn-moth-plaque {
+    width: 40px;
+    height: 36px;
     flex: none;
-    --dn-ghost-top: #2a1f25;
-    --dn-ghost-bottom: #f7e6ef;
-    --dn-ghost-visor: #241a1f;
-}
-.dn-ghost-plaque .dn-ghost-outline {
-    stroke: var(--dn-pink-ink);
-}
-.dn-ghost-plaque .dn-ghost-nose {
-    fill: var(--dn-pink-2);
+    --dn-moth-k: var(--dn-pink-ink);
+    --dn-moth-g: #f7e6ef;
+    --dn-moth-p: var(--dn-pink-2);
 }
 .dn-studio-title {
     font-family: var(--dn-f-gothic);
@@ -1513,13 +1518,12 @@ body.dn-lang-ru .dn-canon::before {
 
 @media (prefers-reduced-motion: reduce) {
     .dn-fab.has-new,
-    .dn-fab.is-busy .dn-ghost-eye,
-    .dn-fab.has-new .dn-ghost-nose,
+    .dn-fab .dn-moth,
     .dushnila-flash,
     .dn-progress.is-indeterminate i,
     :is(.dushnila-pending, .dn-float-busy, .dn-act.dn-busy, .dn-scan-button.is-running, .dn-split-button.is-busy) .dn-ico,
     .dn-act.dn-busy {
-        animation: none;
+        animation: none !important;
     }
 }
 

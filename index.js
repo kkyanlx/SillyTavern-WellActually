@@ -6,7 +6,7 @@ const defaultSettings = {
     checkMode: 'manual',
     noteStyle: 'float',
     fabPos: null,
-    fabSize: 46,
+    fabSize: 60,
     fabOpacity: 100,
     profileId: '',
     strictness: 'normal',
@@ -422,6 +422,7 @@ function getSettings() {
         settings.version = SETTINGS_VERSION;
     }
     if (!['auto', 'light', 'dark'].includes(settings.look)) settings.look = 'auto';
+    settings.fabSize = Math.min(100, Math.max(40, Math.round((Number(settings.fabSize) || 60) / 20) * 20));
     return settings;
 }
 
@@ -438,22 +439,94 @@ function countWords(text) {
 
 const pad = (n, width = 2) => String(n).padStart(width, '0');
 
-let ghostId = 0;
-function ghostSvg(cls = '') {
-    const id = `dn-ghost-grad-${++ghostId}`;
-    const body = 'M12 55V30C12 19 17 13.5 21.5 12L19 3.5 28 9.2C30.6 8.6 33.4 8.6 36 9.2L45 3.5 42.5 12C47 13.5 52 19 52 30V55'
-        + 'Q48.7 59 45.3 55T38.7 55 32 55 25.3 55 18.7 55 12 55Z';
-    return `<svg class="dn-ghost ${cls}" viewBox="0 0 64 64" aria-hidden="true">
-        <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" class="dn-ghost-top"/><stop offset="1" class="dn-ghost-bottom"/>
-        </linearGradient></defs>
-        <path class="dn-ghost-outline" d="${body}" transform="translate(32 33) scale(1.14) translate(-32 -33)"/>
-        <path class="dn-ghost-body" d="${body}" fill="url(#${id})"/>
-        <rect class="dn-ghost-visor" x="17" y="21" width="30" height="21" rx="10.5"/>
-        <rect class="dn-ghost-eye" x="24.2" y="26" width="4.2" height="9.5" rx="2.1"/>
-        <rect class="dn-ghost-eye" x="35.6" y="26" width="4.2" height="9.5" rx="2.1"/>
-        <path class="dn-ghost-nose" d="M32 39.4l-2-1.9a1.2 1.2 0 0 1 2-1.4 1.2 1.2 0 0 1 2 1.4z"/>
-    </svg>`;
+const MOTH_BASE = [
+    '....................',
+    '...kk..........kk...',
+    '....kk........kk....',
+    '.....kk......kk.....',
+    '......k..kk..k......',
+    '.......kkwwkk.......',
+    '.kkk..kwwwwwwk..kkk.',
+    'kgggkkwwwwwwwwkkgggk',
+    'kgppgkwwwwwwwwkgppgk',
+    'kgppgkwwwwwwwwkgppgk',
+    'kggggkwwwwwwwwkggggk',
+    '.kgggkwwwwwwwwkgggk.',
+    '..kkkkwwwwwwwwkkkk..',
+    '..kggkswwwwwwskggk..',
+    '..kgpgkswwwwskgpgk..',
+    '...kggkksssskkggk...',
+    '....kk..kkkk..kk....',
+    '....................',
+];
+
+const MOTH_MOODS = {
+    idle: {
+        k: [[7, 8], [7, 9], [12, 8], [12, 9], [9, 11], [10, 11]],
+        p: [[6, 10], [13, 10]],
+    },
+    alert: {
+        antennae: ['....kk........kk....', '.....k........k.....', '......k......k......', '......k..kk..k......'],
+        k: [[7, 7], [7, 8], [7, 9], [12, 7], [12, 8], [12, 9], [9, 11], [10, 11], [9, 12], [10, 12]],
+        e: [[7, 7], [12, 7]],
+        p: [[6, 10], [13, 10], [18, 0], [18, 1], [18, 2], [18, 4]],
+    },
+    think: {
+        antennae: ['..kk...........kk...', '....kk........kk....', '.....kk......kk.....', '......k..kk..k......'],
+        k: [[7, 9], [8, 9], [11, 9], [12, 9], [10, 11], [11, 11], [15, 0], [17, 0], [19, 0]],
+    },
+    ok: {
+        k: [[6, 9], [7, 8], [8, 9], [11, 9], [12, 8], [13, 9], [8, 11], [9, 12], [10, 12], [11, 11]],
+        p: [[6, 10], [13, 10], [18, 1], [17, 2], [18, 2], [19, 2], [18, 3]],
+    },
+};
+
+const mothCache = {};
+function mothPaths(mood) {
+    if (mothCache[mood]) return mothCache[mood];
+    const spec = MOTH_MOODS[mood] ?? MOTH_MOODS.idle;
+    const rows = MOTH_BASE.map(row => row.split(''));
+    spec.antennae?.forEach((row, i) => { rows[i + 1] = row.split(''); });
+    for (const color of ['k', 'p', 'e']) {
+        for (const [x, y] of spec[color] ?? []) rows[y][x] = color;
+    }
+    const groups = {};
+    rows.forEach((row, y) => {
+        for (let x = 0; x < row.length;) {
+            const color = row[x];
+            let w = 1;
+            while (row[x + w] === color) w++;
+            if (color !== '.') (groups[color] ??= []).push(`M${x} ${y}h${w}v1h-${w}z`);
+            x += w;
+        }
+    });
+    return (mothCache[mood] = Object.entries(groups)
+        .map(([color, d]) => `<path class="dn-moth-${color}" d="${d.join('')}"/>`).join(''));
+}
+
+function mothSvg(mood = 'idle', cls = '') {
+    return `<svg class="dn-moth ${cls}" data-mood="${mood}" viewBox="0 0 20 18" shape-rendering="crispEdges" aria-hidden="true">${mothPaths(mood)}</svg>`;
+}
+
+function setMothMood(svg, mood) {
+    $(svg).each(function () {
+        if (this.dataset.mood === mood) return;
+        this.dataset.mood = mood;
+        this.innerHTML = mothPaths(mood);
+    });
+}
+
+let okUntil = 0;
+function cheer() {
+    okUntil = Date.now() + 4000;
+    renderFloat();
+    setTimeout(renderFloat, 4100);
+}
+
+function currentMood() {
+    if (busyCheck.size || scan.running || splitting || busyCanon.size || busyFix.size) return 'think';
+    if (Date.now() < okUntil) return 'ok';
+    return collectNotes().length ? 'alert' : 'idle';
 }
 
 function heartsHtml(issues, total = 4) {
@@ -669,6 +742,7 @@ async function suggestChapters() {
     const chatId = ctx().getCurrentChatId();
     let progressToast = null;
     splitting = true;
+    renderFloat();
     renderStudio();
     try {
         for (let part = 1; part <= 20 && from < chat.length; part++) {
@@ -724,6 +798,7 @@ async function suggestChapters() {
     } finally {
         if (progressToast) toastr.clear(progressToast);
         splitting = false;
+        renderFloat();
         renderStudio();
     }
 
@@ -820,6 +895,7 @@ async function buildCanon(index) {
 
     busyCanon.add(index);
     renderPanel();
+    renderFloat();
     toastr.info(T.canonStarted(chapter.title));
     const chatId = ctx().getCurrentChatId();
     try {
@@ -986,6 +1062,8 @@ async function checkMessage(index) {
         if (issues.length) {
             toastr.warning(T.issuesFound(issues.length), '', { timeOut: 3000 });
             if (!floatPanelOpen()) hasNewNotes = true;
+        } else {
+            cheer();
         }
     } catch (error) {
         console.error(LOG, 'check', error);
@@ -1153,6 +1231,7 @@ async function scanStory() {
         if (studio().length) selectStudioTab('notes');
     } else {
         toastr.success(W.scanClean);
+        cheer();
     }
 }
 
@@ -1364,7 +1443,7 @@ function renderCheck(index) {
                 <span class="dn-check-deco" aria-hidden="true"></span>
                 <div class="dn-check-body dn-corners">
                     <div class="dn-check-head">
-                        ${ghostSvg('dn-ghost-mini')}
+                        ${mothSvg('alert', 'dn-moth-mini')}
                         <span class="dn-check-title">${T.noteHead}</span>
                         ${heartsHtml(check.issues.length)}
                         <span class="dn-check-count">${count}</span>
@@ -1529,7 +1608,10 @@ function renderFloat() {
 
     const notes = collectNotes();
     const count = notes.length;
-    fab.toggleClass('is-busy', busyCheck.size > 0 || scan.running);
+    const mood = currentMood();
+    setMothMood(fab.find('.dn-moth'), mood);
+    fab.attr('data-mood', mood);
+    fab.toggleClass('is-busy', mood === 'think');
     fab.toggleClass('has-notes', count > 0);
     fab.toggleClass('has-new', hasNewNotes && count > 0);
     fab.find('.dn-fab-badge').text(pad(count)).prop('hidden', count === 0);
@@ -1552,7 +1634,7 @@ function renderFloatPanel(notes = collectNotes()) {
     body.html(`
         <div class="dn-micro-row" aria-hidden="true"><span>▲ ${T.microModule}</span><span>${T.microNotes} ${pad(notes.length)}</span></div>
         <div class="dn-check-head">
-            ${ghostSvg('dn-ghost-mini')}
+            ${mothSvg(currentMood(), 'dn-moth-mini')}
             <span class="dn-check-title">${T.noteHead}</span>
             ${heartsHtml(notes.reduce((sum, n) => sum + n.issues.length, 0))}
             ${notes.length ? `<span class="dn-check-count">${count}</span>` : ''}
@@ -1617,7 +1699,7 @@ function applyFabLook() {
     const fab = document.getElementById('dushnila_fab');
     if (!fab) return;
     const { fabSize, fabOpacity } = getSettings();
-    fab.style.setProperty('--dn-fab-size', `${fabSize}px`);
+    fab.style.setProperty('--dn-moth-px', `${Math.max(2, Math.round(fabSize / 20))}px`);
     fab.style.setProperty('--dn-fab-opacity', String(fabOpacity / 100));
 }
 
@@ -1650,7 +1732,7 @@ function addFloatingIcon() {
     $('body').append(`
         <button id="dushnila_fab" class="dn-fab" type="button" hidden aria-expanded="false" aria-controls="dushnila_float_panel">
             <span class="dn-fab-deco" aria-hidden="true"></span>
-            ${ghostSvg()}
+            ${mothSvg()}
             <span class="dn-fab-badge" hidden></span>
         </button>
         <div id="dushnila_float_panel" class="dn-float-panel" hidden role="dialog" aria-label="${T.panelLabel}">
@@ -1822,7 +1904,7 @@ function connectionFields() {
 function fabFields() {
     const S = T.settings;
     return `<div class="dn-fab-settings">
-            ${field.range('fabSize', S.fabSize, 30, 80, 2, 'px')}
+            ${field.range('fabSize', S.fabSize, 40, 100, 20, 'px')}
             ${field.range('fabOpacity', S.fabOpacity, 15, 100, 5, '%')}
             <div class="dn-link" data-dn-action="fab-reset" role="button" tabindex="0">${S.fabReset}</div>
         </div>`;
@@ -1908,7 +1990,7 @@ function addSettingsPanel() {
         <div class="dushnila-settings">
             <div class="inline-drawer">
                 <div class="inline-drawer-toggle inline-drawer-header">
-                    <b class="dn-title">${ghostSvg('dn-ghost-mini')} <span>${T.name}</span></b>
+                    <b class="dn-title">${mothSvg('idle', 'dn-moth-mini')} <span>${T.name}</span></b>
                     <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
@@ -1975,7 +2057,7 @@ function studioHtml() {
             <div class="dn-plaque-wrap">
                 <span class="dn-spark-side" aria-hidden="true">✦</span>
                 <div class="dn-plaque">
-                    ${ghostSvg('dn-ghost-plaque')}
+                    ${mothSvg('idle', 'dn-moth-plaque')}
                     <div class="dn-studio-title">${T.name}</div>
                 </div>
                 <span class="dn-spark-side" aria-hidden="true">✦</span>
@@ -2132,6 +2214,7 @@ function renderStudio() {
     const words = (ctx().chat ?? []).reduce((sum, m) => sum + (m.is_system ? 0 : countWords(m.mes)), 0);
     const part = name => root.find(`[data-dn-studio="${name}"]`);
 
+    setMothMood(root.find('.dn-moth-plaque'), currentMood());
     part('story').text(hasChat ? (ctx().name2 || ctx().getCurrentChatId()) : W.noChat);
     part('score').html(hasChat ? `
         <span class="dn-score-label">${T.score.chapters}</span><span class="dn-score-value">${pad(chapters.length)}</span>
@@ -2243,7 +2326,7 @@ function addWandItem() {
     $('#extensionsMenu').append(`
         <div id="dushnila_wand_container" class="extension_container">
             <div id="dushnila_wand" class="list-group-item flex-container flexGap5 dn-wand-item" tabindex="0" data-dn-action="studio">
-                <div class="extensionsMenuExtensionButton">${ghostSvg('dn-ghost-wand')}</div>
+                <div class="extensionsMenuExtensionButton">${mothSvg('idle', 'dn-moth-wand')}</div>
                 <span>${T.name}</span>
             </div>
         </div>`);
