@@ -28,6 +28,7 @@ const defaultSettings = {
     exportNames: false,
     exportHidden: false,
     useLore: true,
+    loreSkip: [],
     loreAuto: false,
     loreTarget: '',
     batchSize: 5,
@@ -215,7 +216,12 @@ const STRINGS = {
         pickBannerChapter: 'Выбери, где начнётся глава',
         pickCancel: 'Отмена',
         lore: {
-            source: 'Лорбуки чата (подходящие записи)',
+            source: 'Лорбуки (подходящие записи)',
+            books: 'Какие лорбуки читать',
+            from: { character: 'персонаж', extra: 'персонаж, доп.', chat: 'чат', persona: 'персона', global: 'глобальный' },
+            entries: n => `${n} ${ruPlural(n, 'запись', 'записи', 'записей')}`,
+            noBooks: 'К этому чату не привязан ни один лорбук.',
+            booksHint: 'Сними галочку с лорбуков, которые не нужны для проверки (правила оформления, промпты и т. п.), — сэкономишь токены. Выбор запоминается для всех чатов.',
             section: 'Лорбук',
             target: 'Куда складывать канон',
             chatBook: 'Лорбук чата (создам, если нет)',
@@ -424,7 +430,12 @@ const STRINGS = {
         pickBannerChapter: 'Pick where the chapter starts',
         pickCancel: 'Cancel',
         lore: {
-            source: 'Chat lorebooks (matching entries)',
+            source: 'Lorebooks (matching entries)',
+            books: 'Which lorebooks to read',
+            from: { character: 'character', extra: 'character, extra', chat: 'chat', persona: 'persona', global: 'global' },
+            entries: n => `${n} ${enPlural(n, 'entry', 'entries')}`,
+            noBooks: 'No lorebooks are linked to this chat.',
+            booksHint: 'Untick lorebooks that don’t matter for continuity (formatting rules, prompts and so on) to save tokens. The choice applies to every chat.',
             section: 'Lorebook',
             target: 'Where canons go',
             chatBook: 'Chat lorebook (created if missing)',
@@ -494,6 +505,7 @@ function getSettings() {
         settings.version = SETTINGS_VERSION;
     }
     if (!['auto', 'light', 'dark'].includes(settings.look)) settings.look = 'auto';
+    if (!Array.isArray(settings.loreSkip)) settings.loreSkip = [];
     settings.fabSize = Math.min(100, Math.max(40, Math.round((Number(settings.fabSize) || 60) / 20) * 20));
     return settings;
 }
@@ -1242,20 +1254,83 @@ const worldNotes = () => String(ctx().chatMetadata?.dushnila_world ?? '');
 
 const LORE_MARKERS = ['✦ Душнила', '✦ Well, Actually'];
 
-function activeLorebooks() {
+let worldInfoModule = null;
+
+async function worldInfoState() {
+    if (worldInfoModule === null) {
+        try {
+            worldInfoModule = await import(new URL('../../../world-info.js', import.meta.url).href);
+        } catch {
+            worldInfoModule = false;
+        }
+    }
+    return worldInfoModule || {};
+}
+
+async function linkedLorebooks() {
     const c = ctx();
+    if (!c.getCurrentChatId()) return [];
     const known = new Set(c.getWorldInfoNames?.() ?? []);
-    const names = new Set();
-    $('#world_info option:selected').each(function () {
-        const name = $(this).text().trim();
-        if (this.value !== '' && name) names.add(name);
-    });
+    const wi = await worldInfoState();
+    const books = new Map();
+    const add = (name, from) => { if (name && known.has(name) && !books.has(name)) books.set(name, from); };
     const members = c.groupId
         ? (c.groups?.find(g => g.id === c.groupId)?.members ?? []).map(avatar => c.characters?.find(ch => ch.avatar === avatar))
         : [c.characters?.[c.characterId]];
-    members.forEach(ch => { if (ch?.data?.extensions?.world) names.add(ch.data.extensions.world); });
-    if (c.chatMetadata?.world_info) names.add(c.chatMetadata.world_info);
-    return [...names].filter(name => known.has(name));
+    for (const ch of members) if (ch) add(ch.data?.extensions?.world, 'character');
+    for (const ch of members) {
+        if (!ch) continue;
+        const file = String(ch.avatar ?? '').replace(/\.[^/.]+$/, '');
+        const extra = wi.world_info?.charLore?.find(e => e.name === file)?.extraBooks;
+        if (Array.isArray(extra)) extra.forEach(name => add(name, 'extra'));
+    }
+    add(c.chatMetadata?.world_info, 'chat');
+    add(c.powerUserSettings?.persona_description_lorebook, 'persona');
+    const globals = Array.isArray(wi.selected_world_info)
+        ? wi.selected_world_info
+        : $('#world_info option:selected').filter(function () { return this.value !== ''; }).map(function () { return $(this).text().trim(); }).get();
+    globals.forEach(name => add(name, 'global'));
+    return [...books].map(([name, from]) => ({ name, from }));
+}
+
+async function activeLorebooks() {
+    const skip = new Set(getSettings().loreSkip);
+    return (await linkedLorebooks()).map(book => book.name).filter(name => !skip.has(name));
+}
+
+const usableLoreEntries = data => Object.values(data?.entries ?? {}).filter(entry => !entry.disable
+    && String(entry.content ?? '').trim()
+    && !LORE_MARKERS.some(marker => String(entry.comment ?? '').startsWith(marker)));
+
+async function fillLoreSources(scope = studio()) {
+    const box = $(scope).find('[data-dn-studio="lore-books"]');
+    if (!box.length) return;
+    const token = (box.data('token') ?? 0) + 1;
+    box.data('token', token);
+    if (!ctx().getCurrentChatId()) {
+        box.html(`<div class="dn-hint">${T.lore.noChat}</div>`);
+        return;
+    }
+    const books = await linkedLorebooks();
+    const rows = [];
+    for (const book of books) {
+        let count = 0;
+        try { count = usableLoreEntries(await ctx().loadWorldInfo(book.name)).length; } catch { }
+        rows.push({ ...book, count });
+    }
+    if (box.data('token') !== token) return;
+    if (!rows.length) {
+        box.html(`<div class="dn-hint">${T.lore.noBooks}</div>`);
+        return;
+    }
+    const skip = new Set(getSettings().loreSkip);
+    box.html(`<div class="dn-lore-books-title">${T.lore.books}</div>
+        ${rows.map(book => `<label class="checkbox_label dn-lore-book-row">
+            <input type="checkbox" class="dn-lore-book" data-book="${escapeHtml(book.name)}"${skip.has(book.name) ? '' : ' checked'}>
+            <span class="dn-lore-book-name">${escapeHtml(book.name)}</span>
+            <span class="dn-lore-book-meta">${T.lore.from[book.from]} · ${T.lore.entries(book.count)}</span>
+        </label>`).join('')}
+        <div class="dn-hint">${T.lore.booksHint}</div>`);
 }
 
 function keyMatches(key, text, caseSensitive) {
@@ -1271,7 +1346,7 @@ function keyMatches(key, text, caseSensitive) {
 async function loreText(scanText, maxChars) {
     if (!getSettings().useLore || !ctx().loadWorldInfo) return '';
     const found = [];
-    for (const name of activeLorebooks()) {
+    for (const name of await activeLorebooks()) {
         let data;
         try { data = await ctx().loadWorldInfo(name); } catch { continue; }
         for (const entry of Object.values(data?.entries ?? {})) {
@@ -1928,6 +2003,7 @@ function applyBodyClasses() {
     const body = document.body;
     body.classList.toggle('dushnila-check-off', settings.checkMode === 'off');
     body.classList.toggle('dushnila-batch', settings.checkMode === 'batch');
+    body.classList.toggle('dushnila-lore-off', !settings.useLore);
     body.classList.toggle('dushnila-notes-inline', settings.noteStyle === 'inline');
     body.classList.toggle('dn-lang-en', LANG === 'en');
     body.classList.toggle('dn-lang-ru', LANG === 'ru');
@@ -2873,6 +2949,7 @@ function studioHtml() {
                     ${field.checkbox('useCard', W.useCard)}
                     ${field.checkbox('usePersona', W.usePersona)}
                     ${field.checkbox('useLore', T.lore.source)}
+                    <div class="dn-lore-books" data-dn-studio="lore-books"></div>
                     <div class="dn-hint">${W.sourcesHint}</div>
                 </div>
             </div>
@@ -2915,6 +2992,7 @@ function selectStudioTab(tab) {
         this.setAttribute('aria-selected', String(active));
     });
     studio().find('[data-dn-pane]').each(function () { this.hidden = this.dataset.dnPane !== tab; });
+    if (tab === 'checker') fillLoreSources();
 }
 
 function studioChapterHtml(c, isLast) {
@@ -2996,9 +3074,17 @@ async function openStudio() {
     const root = $(studioHtml());
     fillProfiles(root);
     fillLoreBooks(root);
+    fillLoreSources(root);
     syncControls(root);
 
     root.on('click', '[data-dn-tab]', function () { selectStudioTab(this.dataset.dnTab); });
+    root.on('change', '.dn-lore-book', function () {
+        const settings = getSettings();
+        const name = String(this.dataset.book);
+        settings.loreSkip = settings.loreSkip.filter(item => item !== name);
+        if (!this.checked) settings.loreSkip.push(name);
+        ctx().saveSettingsDebounced();
+    });
     root.on('input', '[data-dn-studio="world"]', function () {
         const meta = ctx().chatMetadata;
         if (!meta || !ctx().getCurrentChatId()) return;
