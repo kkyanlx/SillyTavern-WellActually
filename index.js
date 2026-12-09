@@ -158,9 +158,16 @@ const STRINGS = {
             scanStop: (part, total) => `Остановить (${part}/${total})`,
             scanAll: 'Все главы и сообщения',
             scanLast: 'Только последнюю главу',
-            scanHint: 'Сообщения проверяются пачками, глава за главой: запросов намного меньше, чем по одному. Найденное появится здесь, в заметках.',
-            scanConfirm: (n, last) => `Душнила вычитает ${last ? 'последнюю главу' : 'историю целиком'}: ${n} ${ruPlural(n, 'запрос', 'запроса', 'запросов')} к модели. Начинаем?`,
+            scanHint: 'Сообщения проверяются пачками, глава за главой: запросов намного меньше, чем по одному. Одну главу можно проверить кнопкой с очками — в списке глав или на её заголовке в чате. Найденное появится здесь, в заметках.',
+            scanConfirm: (n, what) => `Душнила вычитает ${what}: ${n} ${ruPlural(n, 'запрос', 'запроса', 'запросов')} к модели. Начинаем?`,
+            scanWhatAll: 'историю целиком',
+            scanWhatLast: 'последнюю главу',
+            scanWhatChapter: title => `главу «${title}»`,
             scanProgress: (part, total) => `Душнила вычитывает историю: часть ${part} из ${total}…`,
+            scanProgressChapter: (title, part, total) => `Душнила вычитывает главу «${title}»${total > 1 ? `: часть ${part} из ${total}` : ''}…`,
+            checkChapter: 'Проверить главу',
+            checkChapterBusy: 'Душнила читает эту главу…',
+            scanBusy: 'Душнила уже что-то вычитывает — дождись или нажми «Стоп».',
             scanFound: (issues, messages) => `Вообще-то… ${issues} в ${messages} ${ruPlural(messages, 'сообщении', 'сообщениях', 'сообщениях')}`,
             scanClean: 'Нестыковок не нашлось — канон в безопасности.',
             scanStopped: 'Проверка остановлена. Что успели найти — в заметках.',
@@ -263,7 +270,7 @@ const STRINGS = {
             connection: 'Подключение',
             currentConnection: 'Текущее подключение (как у чата)',
             profiles: 'Профили подключения',
-            connectionHint: 'Можно отдать проверки другой модели, например быстрой и дешёвой. Профили создаются в Connection Manager (вкладка с вилкой).',
+            connectionHint: 'Можно отдать проверки другой, более дешёвой модели. Профиль делается один раз: во вкладке «Соединение с API» (значок вилки) выбери эту модель, в блоке «Профиль соединения» нажми «+», потом верни свою модель. Дальше просто выбирай профиль здесь.',
             noConnectionManager: 'Connection Manager выключен — доступно только текущее подключение.',
             icon: 'Летающая иконка',
             fabSize: 'Размер',
@@ -372,9 +379,16 @@ const STRINGS = {
             scanStop: (part, total) => `Stop (${part}/${total})`,
             scanAll: 'All chapters and messages',
             scanLast: 'Only the last chapter',
-            scanHint: 'Messages are checked in batches, chapter by chapter, which takes far fewer requests than one by one. Findings show up here, in the notes.',
-            scanConfirm: (n, last) => `This reads ${last ? 'the last chapter' : 'the whole story'}: ${n} ${enPlural(n, 'request', 'requests')} to the model. Start?`,
+            scanHint: 'Messages are checked in batches, chapter by chapter, which takes far fewer requests than one by one. To check one chapter, use the glasses button in the chapter list or on its heading in the chat. Findings show up here, in the notes.',
+            scanConfirm: (n, what) => `This reads ${what}: ${n} ${enPlural(n, 'request', 'requests')} to the model. Start?`,
+            scanWhatAll: 'the whole story',
+            scanWhatLast: 'the last chapter',
+            scanWhatChapter: title => `chapter “${title}”`,
             scanProgress: (part, total) => `Reading the whole story: part ${part} of ${total}…`,
+            scanProgressChapter: (title, part, total) => `Reading chapter “${title}”${total > 1 ? `: part ${part} of ${total}` : ''}…`,
+            checkChapter: 'Check this chapter',
+            checkChapterBusy: 'Reading this chapter…',
+            scanBusy: 'Already reading something — wait or press Stop.',
             scanFound: (issues, messages) => `Well, actually… ${issues} in ${messages} ${enPlural(messages, 'message', 'messages')}`,
             scanClean: 'No issues found — the canon is safe.',
             scanStopped: 'Check stopped. Whatever was found is in the notes.',
@@ -477,7 +491,7 @@ const STRINGS = {
             connection: 'Connection',
             currentConnection: 'Current connection (same as chat)',
             profiles: 'Connection profiles',
-            connectionHint: 'Checks can go to a different model, e.g. a fast and cheap one. Profiles are made in Connection Manager (the plug tab).',
+            connectionHint: 'Checks can go to a cheaper model. Make a profile once: in the API Connections tab (the plug icon) pick that model, press “+” under Connection Profile, then switch back to your usual model. After that, just pick the profile here.',
             noConnectionManager: 'Connection Manager is disabled — only the current connection is available.',
             icon: 'Floating icon',
             fabSize: 'Size',
@@ -664,6 +678,12 @@ const connectionManager = () => {
     if (extensionSettings.disabledExtensions?.includes('connection-manager')) return null;
     return ConnectionManagerRequestService;
 };
+
+function profileLabel(profile) {
+    const model = String(profile.model ?? '').split('/').pop().trim();
+    const name = String(profile.name ?? '').trim();
+    return model && !name.toLowerCase().includes(model.toLowerCase()) ? `${name} · ${model}` : name;
+}
 
 function availableProfiles() {
     try { return connectionManager()?.getSupportedProfiles() ?? []; } catch { return []; }
@@ -1471,9 +1491,9 @@ async function dismissCheck(index) {
     renderFloat();
 }
 
-const scan = { running: false, abort: false, part: 0, total: 0 };
+const scan = { running: false, abort: false, part: 0, total: 0, only: null };
 
-function planScan() {
+function planScan(only = null) {
     const chat = ctx().chat ?? [];
     const settings = getSettings();
     const budget = charBudget() * 0.5;
@@ -1481,7 +1501,8 @@ function planScan() {
     if (!chapters.length || chapters[0].index > 0) {
         chapters = [{ index: 0, end: chapters[0]?.index ?? chat.length, number: 0, title: '' }, ...chapters];
     }
-    if (settings.scanScope === 'last') chapters = chapters.slice(-1);
+    if (only !== null) chapters = chapters.filter(c => c.index === only && c.number > 0);
+    else if (settings.scanScope === 'last') chapters = chapters.slice(-1);
 
     const batches = [];
     for (const chapter of chapters) {
@@ -1549,34 +1570,44 @@ function parseScan(raw, batch) {
     return found;
 }
 
-async function scanStory() {
+async function scanStory(only = null) {
+    const W = T.studio;
     if (scan.running) {
-        scan.abort = true;
+        if (only === null) scan.abort = true;
+        else toastr.info(W.scanBusy);
         return;
     }
-    const W = T.studio;
-    const batches = planScan();
+    if (batching) {
+        toastr.info(W.scanBusy);
+        return;
+    }
+    const batches = planScan(only);
     if (!batches.length) {
         toastr.info(T.nothingToCheck);
         return;
     }
-    const { callGenericPopup, POPUP_TYPE, POPUP_RESULT } = ctx();
-    const ok = await callGenericPopup(W.scanConfirm(batches.length, getSettings().scanScope === 'last'), POPUP_TYPE.CONFIRM);
-    if (ok !== POPUP_RESULT.AFFIRMATIVE && ok !== true) return;
+    const chapter = only !== null ? batches[0].chapter : null;
+    if (batches.length > 1) {
+        const what = chapter ? W.scanWhatChapter(chapter.title) : getSettings().scanScope === 'last' ? W.scanWhatLast : W.scanWhatAll;
+        const { callGenericPopup, POPUP_TYPE, POPUP_RESULT } = ctx();
+        const ok = await callGenericPopup(W.scanConfirm(batches.length, what), POPUP_TYPE.CONFIRM);
+        if (ok !== POPUP_RESULT.AFFIRMATIVE && ok !== true) return;
+        if (scan.running) return;
+    }
 
-    Object.assign(scan, { running: true, abort: false, part: 0, total: batches.length });
+    Object.assign(scan, { running: true, abort: false, part: 0, total: batches.length, only });
     const chatId = ctx().getCurrentChatId();
     const touched = new Set();
     let issueCount = 0, stopped = false, progressToast = null;
-    renderStudio();
-    renderFloat();
+    refresh();
     try {
         for (const batch of batches) {
             if (scan.abort || ctx().getCurrentChatId() !== chatId) { stopped = true; break; }
             scan.part++;
             renderStudio();
             if (progressToast) toastr.clear(progressToast);
-            progressToast = toastr.info(W.scanProgress(scan.part, scan.total), '', { timeOut: 0, extendedTimeOut: 0 });
+            const progress = chapter ? W.scanProgressChapter(chapter.title, scan.part, scan.total) : W.scanProgress(scan.part, scan.total);
+            progressToast = toastr.info(progress, '', { timeOut: 0, extendedTimeOut: 0 });
 
             const raw = await askModel(CHECK_SYSTEM, await buildScanPrompt(batch), Math.max(1200, getSettings().checkLength || 600));
             if (ctx().getCurrentChatId() !== chatId) { stopped = true; break; }
@@ -1589,6 +1620,12 @@ async function scanStory() {
                 message.extra.dushnila_check = { mes: message.mes, status: 'issues', issues: [...keep, issue] };
                 touched.add(index);
                 issueCount++;
+            }
+            for (let i = batch.from; i < batch.to; i++) {
+                const message = ctx().chat[i];
+                if (!message || message.is_user || message.is_system || !String(message.mes ?? '').trim() || hasCurrentCheck(message)) continue;
+                message.extra ??= {};
+                message.extra.dushnila_check = { mes: message.mes, status: 'ok', issues: [], quiet: true };
             }
             await ctx().saveChat();
             refresh();
@@ -1603,6 +1640,7 @@ async function scanStory() {
         if (progressToast) toastr.clear(progressToast);
         scan.running = false;
         scan.abort = false;
+        scan.only = null;
         refresh();
     }
 
@@ -1950,6 +1988,12 @@ function renderCheck(index) {
     if (html) mes.find('.mes_text').after(html);
 }
 
+function chapterCheckButton(index) {
+    return scan.running && scan.only === index
+        ? `<span class="dn-act dn-busy dn-needs-check" title="${T.studio.checkChapterBusy}">${icon('spark')}</span>`
+        : actionButton('glasses', 'dushnila-check-chapter dn-needs-check', T.studio.checkChapter);
+}
+
 function renderDividers() {
     $('#chat .dushnila-divider').remove();
     for (const chapter of getChapters()) {
@@ -1972,6 +2016,7 @@ function renderDividers() {
                 </div>
                 <div class="dn-div-star" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i></div>
                 <span class="dushnila-divider-actions">
+                    ${chapterCheckButton(chapter.index)}
                     ${actionButton('quill', 'dushnila-rename', T.rename)}
                     ${actionButton('cross', 'dushnila-remove', T.removeChapter)}
                 </span>
@@ -2797,7 +2842,7 @@ function fillProfiles(scope = document) {
         const select = $(this).empty().append(new Option(S.currentConnection, ''));
         if (profiles.length || missing) {
             const group = $('<optgroup>').attr('label', S.profiles);
-            profiles.forEach(p => group.append(new Option(p.name, p.id)));
+            profiles.forEach(p => group.append(new Option(profileLabel(p), p.id)));
             if (missing) group.append(new Option(`⚠ ${selected}`, selected));
             select.append(group);
         }
@@ -3017,6 +3062,7 @@ function studioChapterHtml(c, isLast) {
                 <span class="dn-toc-leader"></span>
                 <span class="dn-toc-words">${formatNumber(c.words)}</span>
                 <span class="dn-sc-actions">
+                    ${chapterCheckButton(c.index)}
                     ${canonButtons}
                     ${actionButton('quill', 'dushnila-rename', T.rename)}
                     ${actionButton('cross', 'dushnila-remove', T.removeChapter)}
@@ -3248,6 +3294,7 @@ jQuery(() => {
         jumpTo(mesIndex(this));
         if (window.innerWidth < 700) closeFloatPanel();
     });
+    $(document).on('click', '.dushnila-check-chapter', function () { scanStory(dividerIndex(this)); });
     $(document).on('click', '.dushnila-rename', function () { markChapter(dividerIndex(this)); });
     $(document).on('click', '.dushnila-remove', function () { removeChapter(dividerIndex(this)); });
     $(document).on('click', '.dushnila-chapter-jump', function () {
