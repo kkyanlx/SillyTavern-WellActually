@@ -790,6 +790,7 @@ async function markChapter(index) {
     await saveChat();
     refresh();
     if (existing?.lore) syncLore(index);
+    else if (!existing) renumberLore();
 
     const previous = chapters.filter(c => c.index < index).pop();
     if (!existing && previous && !previous.canon && getSettings().autoCanon) {
@@ -813,6 +814,7 @@ async function removeChapter(index) {
     await saveChat();
     refresh();
     await removeLoreEntry(lore);
+    await renumberLore();
 }
 
 function jumpTo(index) {
@@ -997,15 +999,22 @@ async function reviewSplit(proposals, replace, existing) {
         .filter((p, i) => form.find(`[data-split="${i}"]`).prop('checked'));
     if (!chosen.length) return;
 
-    if (replace) ctx().chat.forEach(message => { if (message.extra?.dushnila) delete message.extra.dushnila; });
+    const dropped = [];
+    if (replace) ctx().chat.forEach(message => {
+        if (!message.extra?.dushnila) return;
+        if (message.extra.dushnila.lore) dropped.push(message.extra.dushnila.lore);
+        delete message.extra.dushnila;
+    });
     for (const p of chosen) {
         const message = ctx().chat[p.index];
         if (!message) continue;
         message.extra ??= {};
-        message.extra.dushnila = { title: p.title };
+        message.extra.dushnila = { ...(message.extra.dushnila ?? {}), title: p.title };
     }
     await ctx().saveChat();
     refresh();
+    for (const lore of dropped) await removeLoreEntry(lore);
+    await renumberLore();
     toastr.success(W.splitDone(chosen.length));
     if (form.find('[data-split-canons]').prop('checked')) buildMissingCanons();
 }
@@ -1194,6 +1203,21 @@ async function removeLoreEntry(lore) {
     } catch (error) {
         console.error(LOG, 'lore', error);
     }
+}
+
+async function renumberLore() {
+    const c = ctx();
+    const names = c.getWorldInfoNames?.() ?? [];
+    const stale = [];
+    for (const chapter of getChapters()) {
+        const lore = c.chat[chapter.index]?.extra?.dushnila?.lore;
+        if (!lore || !names.includes(lore.book)) continue;
+        let data;
+        try { data = await c.loadWorldInfo(lore.book); } catch { continue; }
+        const entry = data?.entries?.[lore.uid];
+        if (entry && entry.comment !== loreEntryComment(chapter)) stale.push(chapter.index);
+    }
+    for (const index of stale) await exportCanonToLore(index, { quiet: true });
 }
 
 async function exportAllCanons() {
