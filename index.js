@@ -158,7 +158,6 @@ const STRINGS = {
             scanStop: (part, total) => `Остановить (${part}/${total})`,
             scanAll: 'Все главы и сообщения',
             scanLast: 'Только последнюю главу',
-            scanHint: 'Сообщения проверяются пачками, глава за главой: запросов намного меньше, чем по одному. Одну главу можно проверить кнопкой с очками — в списке глав или на её заголовке в чате. Найденное появится здесь, в заметках.',
             scanConfirm: (n, what) => `Душнила вычитает ${what}: ${n} ${ruPlural(n, 'запрос', 'запроса', 'запросов')} к модели. Начинаем?`,
             scanWhatAll: 'историю целиком',
             scanWhatLast: 'последнюю главу',
@@ -228,7 +227,6 @@ const STRINGS = {
             from: { character: 'персонаж', extra: 'персонаж, доп.', chat: 'чат', persona: 'персона', global: 'глобальный' },
             entries: n => `${n} ${ruPlural(n, 'запись', 'записи', 'записей')}`,
             noBooks: 'К этому чату не привязан ни один лорбук.',
-            booksHint: 'Сними галочку с лорбуков, которые не нужны для проверки (правила оформления, промпты и т. п.), — сэкономишь токены. Выбор запоминается для всех чатов.',
             section: 'Лорбук',
             target: 'Куда складывать канон',
             chatBook: 'Лорбук чата (создам, если нет)',
@@ -270,7 +268,6 @@ const STRINGS = {
             connection: 'Подключение',
             currentConnection: 'Текущее подключение (как у чата)',
             profiles: 'Профили подключения',
-            connectionHint: 'Можно отдать проверки другой, более дешёвой модели. Профиль делается один раз: во вкладке «Соединение с API» (значок вилки) выбери эту модель, в блоке «Профиль соединения» нажми «+», потом верни свою модель. Дальше просто выбирай профиль здесь.',
             noConnectionManager: 'Connection Manager выключен — доступно только текущее подключение.',
             icon: 'Летающая иконка',
             fabSize: 'Размер',
@@ -379,7 +376,6 @@ const STRINGS = {
             scanStop: (part, total) => `Stop (${part}/${total})`,
             scanAll: 'All chapters and messages',
             scanLast: 'Only the last chapter',
-            scanHint: 'Messages are checked in batches, chapter by chapter, which takes far fewer requests than one by one. To check one chapter, use the glasses button in the chapter list or on its heading in the chat. Findings show up here, in the notes.',
             scanConfirm: (n, what) => `This reads ${what}: ${n} ${enPlural(n, 'request', 'requests')} to the model. Start?`,
             scanWhatAll: 'the whole story',
             scanWhatLast: 'the last chapter',
@@ -449,7 +445,6 @@ const STRINGS = {
             from: { character: 'character', extra: 'character, extra', chat: 'chat', persona: 'persona', global: 'global' },
             entries: n => `${n} ${enPlural(n, 'entry', 'entries')}`,
             noBooks: 'No lorebooks are linked to this chat.',
-            booksHint: 'Untick lorebooks that don’t matter for continuity (formatting rules, prompts and so on) to save tokens. The choice applies to every chat.',
             section: 'Lorebook',
             target: 'Where canons go',
             chatBook: 'Chat lorebook (created if missing)',
@@ -491,7 +486,6 @@ const STRINGS = {
             connection: 'Connection',
             currentConnection: 'Current connection (same as chat)',
             profiles: 'Connection profiles',
-            connectionHint: 'Checks can go to a cheaper model. Make a profile once: in the API Connections tab (the plug icon) pick that model, press “+” under Connection Profile, then switch back to your usual model. After that, just pick the profile here.',
             noConnectionManager: 'Connection Manager is disabled — only the current connection is available.',
             icon: 'Floating icon',
             fabSize: 'Size',
@@ -1349,8 +1343,7 @@ async function fillLoreSources(scope = studio()) {
             <input type="checkbox" class="dn-lore-book" data-book="${escapeHtml(book.name)}"${skip.has(book.name) ? '' : ' checked'}>
             <span class="dn-lore-book-name">${escapeHtml(book.name)}</span>
             <span class="dn-lore-book-meta">${T.lore.from[book.from]} · ${T.lore.entries(book.count)}</span>
-        </label>`).join('')}
-        <div class="dn-hint">${T.lore.booksHint}</div>`);
+        </label>`).join('')}`);
 }
 
 function keyMatches(key, text, caseSensitive) {
@@ -2848,7 +2841,7 @@ function fillProfiles(scope = document) {
         }
         select.val(selected);
     });
-    $(scope).find('.dn-profile-hint').text(connectionManager() ? S.connectionHint : S.noConnectionManager);
+    $(scope).find('.dn-profile-hint').text(connectionManager() ? '' : S.noConnectionManager);
 }
 
 function fillLoreBooks(scope = document) {
@@ -2969,7 +2962,6 @@ function studioHtml() {
                     ${field.select('scanScope', [['all', W.scanAll], ['last', W.scanLast]])}
                     <div class="dn-button dn-corners dn-scan-button" data-dn-action="scan" role="button" tabindex="0">${icon('spark')} <span class="dn-scan-label">${W.scanButton}</span></div>
                 </div>
-                <div class="dn-hint">${W.scanHint}</div>
             </div>
             <div class="dn-studio-notes" data-dn-studio="notes"></div>
             <div class="dn-pane-row">
